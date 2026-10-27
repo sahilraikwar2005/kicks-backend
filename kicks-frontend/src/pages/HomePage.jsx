@@ -60,8 +60,9 @@ export default function HomePage() {
   });
 
   const items = Array.isArray(data?.items) ? data.items : [];
-  const ofTypes = (types) => items.filter((product) => types.includes(product?.type));
-  const featuredShoes = items.filter((product) => product?.featured && product?.type === 'SHOES').slice(0, 4);
+  const productType = (product) => String(product?.type || 'SHOES').trim().toUpperCase();
+  const ofTypes = (types) => items.filter((product) => types.includes(productType(product)));
+  const featuredShoes = items.filter((product) => product?.featured && productType(product) === 'SHOES').slice(0, 4);
   const featuredFallback = featuredShoes.length > 0 ? featuredShoes : ofTypes(['SHOES']).slice(0, 4);
   const sportswear = ofTypes(SPORTSWEAR_TYPES).slice(0, 4);
   const newArrivals = items.filter((product) => product?.newArrival).slice(0, 8);
