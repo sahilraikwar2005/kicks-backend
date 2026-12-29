@@ -259,8 +259,24 @@ export async function sendOrderConfirmationEmail(user, order) {
   const name = user.firstName ? escapeHtml(user.firstName) : 'there';
   const orderNumber = escapeHtml(order.orderNumber);
   const subject = `Order Confirmed: ${order.orderNumber}`;
-  const itemsText = (order.items || []).map((i) => `- ${i.productName} (Qty: ${i.quantity}) - INR ${i.finalPrice ?? (i.unitPrice * i.quantity)}`).join('\n');
-  const text = `Hi ${user.firstName || 'there'},\n\nThank you for your order! Your order ${order.orderNumber} has been received.\n\nItems:\n${itemsText}\n\nGrand Total: INR ${order.grandTotal}\nPayment Status: ${order.paymentStatus}\n\nThe AJ SPORTS Team`;
+  const itemsText = (order.items || []).map((item) => (
+    `- ${item.productName} (Qty: ${item.quantity}) - INR ${item.unitPrice} each; line total INR ${item.finalPrice ?? (item.unitPrice * item.quantity)}`
+  )).join('\n');
+  const address = order.shippingAddress || {};
+  const addressText = [
+    `${address.firstName || ''} ${address.lastName || ''}`.trim(),
+    address.phone,
+    address.addressLine1,
+    address.addressLine2,
+    [address.city, address.state, address.postalCode].filter(Boolean).join(', '),
+    address.country,
+  ].filter(Boolean).join('\n');
+  const trackingNumber = order.shipment?.trackingNumber || order.shipment?.awb || order.awb || '';
+  const trackingUrl = order.shipment?.trackingUrl || order.trackingUrl || '';
+  const shippingText = trackingNumber
+    ? `Tracking: ${trackingNumber}${trackingUrl ? ` (${trackingUrl})` : ''}`
+    : 'Carrier and tracking details will be shared once the order is dispatched.';
+  const text = `Hi ${user.firstName || 'there'},\n\nThank you for your order! Your order ${order.orderNumber} has been received.\n\nProducts:\n${itemsText}\n\nDelivery address:\n${addressText}\n\nGrand Total: INR ${order.grandTotal}\nPayment Status: ${order.paymentStatus}\nShipping: ${shippingText}\n\nThe AJ SPORTS Team`;
 
   const html = emailLayout({
     title: subject,
@@ -268,12 +284,15 @@ export async function sendOrderConfirmationEmail(user, order) {
       <h2 style="margin-top: 0; color: #09090b; font-size: 20px; font-weight: 700;">Order Confirmed!</h2>
       <p style="color: #3f3f46; font-size: 15px; line-height: 1.6;">Hi ${name}, thank you for shopping with AJ SPORTS! We have received your order <strong>${orderNumber}</strong>.</p>
       ${renderOrderItemsHtml(order.items)}
+      <h3 style="margin: 22px 0 8px; color: #09090b; font-size: 15px;">Delivery address</h3>
+      <p style="margin: 0; color: #3f3f46; font-size: 14px; line-height: 1.6;">${escapeHtml(addressText).replace(/\n/g, '<br>')}</p>
       <div style="background-color: #fafafa; border-radius: 6px; padding: 14px 18px; margin-top: 16px;">
         <div style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; color: #09090b;">
           <span>Grand Total:</span>
           <span>INR ${escapeHtml(order.grandTotal)}</span>
         </div>
         <div style="font-size: 12px; color: #71717a; margin-top: 4px;">Payment Status: ${escapeHtml(order.paymentStatus)}</div>
+        <div style="font-size: 12px; color: #71717a; margin-top: 4px;">Shipping: ${escapeHtml(shippingText)}</div>
       </div>
       <div style="margin: 28px 0; text-align: center;">
         <a href="${escapeHtml(env.clientUrl)}/orders" style="background-color: #09090b; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 6px; font-weight: 600; display: inline-block; font-size: 14px;">View Your Orders</a>

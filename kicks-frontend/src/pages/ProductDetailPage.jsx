@@ -12,6 +12,7 @@ import { recentlyViewedApi } from '../api/recentlyViewed.api';
 import { reviewsApi } from '../api/reviews.api';
 import { wishlistApi } from '../api/wishlist.api';
 import { useAuth } from '../context/useAuth';
+import { addGuestCartItem } from '../utils/guestCart';
 import { adminAppUrl } from '../utils/adminApp';
 import { useToast } from '../context/useToast';
 import ProductCard from '../components/ui/ProductCard';
@@ -167,12 +168,15 @@ export default function ProductDetailPage() {
   });
 
   const cartMutation = useMutation({
-    mutationFn: () =>
-      cartApi.addItem({
-        productId: product._id,
-        variantId: selectedVariant?._id,
-        quantity,
-      }),
+    mutationFn: () => (
+      isAuthenticated
+        ? cartApi.addItem({
+          productId: product._id,
+          variantId: selectedVariant?._id,
+          quantity,
+        })
+        : addGuestCartItem(product, selectedVariant, quantity)
+    ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['cart'] });
       showToast('Added to cart', 'success');
@@ -201,11 +205,6 @@ export default function ProductDetailPage() {
   };
 
   const handleAddToCart = async () => {
-    if (!isAuthenticated) {
-      navigate('/login', { state: { from: window.location.pathname } });
-      return;
-    }
-
     if (!product?._id || !selectedVariant?._id) {
       showToast('Please select a size and color to continue.', 'info');
       return;
@@ -225,11 +224,6 @@ export default function ProductDetailPage() {
   };
 
   const handleBuyNow = async () => {
-    if (!isAuthenticated) {
-      navigate('/login', { state: { from: window.location.pathname } });
-      return;
-    }
-
     if (!product?._id || !selectedVariant?._id) {
       showToast('Select a product variant to continue.', 'info');
       return;
@@ -241,9 +235,18 @@ export default function ProductDetailPage() {
     }
 
     try {
-      await cartApi.addItem({ productId: product._id, variantId: selectedVariant._id, quantity });
+      if (isAuthenticated) {
+        await cartApi.addItem({ productId: product._id, variantId: selectedVariant._id, quantity });
+      } else {
+        addGuestCartItem(product, selectedVariant, quantity);
+      }
       await queryClient.invalidateQueries({ queryKey: ['cart'] });
-      navigate('/checkout');
+      if (isAuthenticated) {
+        navigate('/checkout');
+      } else {
+        showToast('Login to continue to checkout. Your cart is saved on this device.', 'info');
+        navigate('/login', { state: { from: { pathname: '/checkout' } } });
+      }
     } catch (requestError) {
       showToast(requestError?.message || 'Unable to begin checkout.', 'error');
     }

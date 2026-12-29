@@ -139,31 +139,33 @@ Invoices are commercial invoices, not fabricated GST tax invoices. Returns and e
 
 ## Sample API Requests
 
-### Register
+### Request customer mobile OTP
 
 ```http
-POST /api/v1/auth/register
+POST /api/v1/auth/phone/request-otp
 Content-Type: application/json
 
 {
-  "firstName": "John",
-  "lastName": "Doe",
-  "email": "john@example.com",
-  "password": "StrongPass123!"
+  "phone": "+919876543210"
 }
 ```
 
-### Login
+### Verify OTP and sign in or create a customer account
 
 ```http
-POST /api/v1/auth/login
+POST /api/v1/auth/phone/verify-otp
 Content-Type: application/json
 
 {
-  "email": "john@example.com",
-  "password": "StrongPass123!"
+  "phone": "+919876543210",
+  "code": "123456",
+  "name": "John Doe"
 }
 ```
+
+The name is used only when a verified mobile number does not already belong to a customer. Existing customers sign in to their existing account. OTP values are never included in API responses.
+
+For local development only, set `MOBILE_OTP_PROVIDER=console` and `MOBILE_OTP_CONSOLE_ENABLED=true` with `NODE_ENV=development`. The generated mobile OTP is printed in the backend terminal. Console delivery is rejected for production; no SMS provider is configured. Customers enter an order-communication email at checkout if they do not already have one saved.
 
 ### Health
 

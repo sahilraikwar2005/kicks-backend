@@ -25,6 +25,9 @@ const sanitizeUser = (user) => ({
   lastName: user.lastName,
   email: user.email,
   phone: user.phone,
+  phoneVerified: Boolean(user.phoneVerified),
+  mobileVerificationPending: Boolean(user.pendingPhone),
+  pendingPhone: user.pendingPhone || '',
   role: user.role,
   emailVerified: user.emailVerified,
   avatar: user.avatar,
@@ -107,7 +110,7 @@ export const authService = {
 
   async login(payload) {
     const user = await User.findOne({ email: payload.email.toLowerCase() }).select('+password');
-    if (!user || !user.isActive) {
+    if (!user || !user.isActive || user.role !== 'ADMIN' || !user.password) {
       const error = new Error('Invalid email or password');
       error.statusCode = 401;
       throw error;
@@ -134,6 +137,24 @@ export const authService = {
     return { user: sanitizeUser(user), accessToken, refreshToken };
   },
 
+  async loginWithVerifiedPhone(user) {
+    if (!user || !user.isActive || user.role !== 'CUSTOMER' || !user.phoneVerified) {
+      const error = new Error('Mobile number verification is required.');
+      error.statusCode = 401;
+      throw error;
+    }
+
+    const claims = { sub: String(user._id), role: user.role, authMethod: 'mobile_otp' };
+    const accessToken = signAccessToken(claims);
+    const refreshToken = signRefreshToken(claims);
+    user.refreshTokenHash = await bcrypt.hash(refreshToken, 12);
+    user.lastLoginAt = new Date();
+    await user.save();
+    await UserSession.updateMany({ user: user._id, revokedAt: null }, { $set: { revokedAt: new Date() } });
+    await createSession(user._id, refreshToken);
+    return { user: sanitizeUser(user), accessToken, refreshToken };
+  },
+
   async refresh(refreshToken) {
     if (!refreshToken) {
       const error = new Error('Refresh token required');
@@ -154,6 +175,11 @@ export const authService = {
       error.statusCode = 401;
       throw error;
     }
+    if (user.role === 'CUSTOMER' && decoded.authMethod !== 'mobile_otp') {
+      const error = new Error('Customer sessions must be established by mobile verification.');
+      error.statusCode = 401;
+      throw error;
+    }
 
     const session = await UserSession.findOne({ user: user._id, tokenHash: hashToken(refreshToken), revokedAt: null, expiresAt: { $gt: new Date() } });
     if (!session || !user.refreshTokenHash || !(await bcrypt.compare(refreshToken, user.refreshTokenHash))) {
@@ -162,8 +188,13 @@ export const authService = {
       throw error;
     }
 
-    const newAccessToken = signAccessToken({ sub: String(user._id), role: user.role });
-    const newRefreshToken = signRefreshToken({ sub: String(user._id), role: user.role });
+    const claims = {
+      sub: String(user._id),
+      role: user.role,
+      ...(user.role === 'CUSTOMER' ? { authMethod: 'mobile_otp' } : {}),
+    };
+    const newAccessToken = signAccessToken(claims);
+    const newRefreshToken = signRefreshToken(claims);
     user.refreshTokenHash = await bcrypt.hash(newRefreshToken, 12);
     await user.save();
     session.revokedAt = new Date();

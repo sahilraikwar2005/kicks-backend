@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, ChevronDown, Heart, LogOut, Menu, Search, ShieldCheck, ShoppingBag, User } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { notificationsApi } from '../../api/notifications.api';
 import { cartApi } from '../../api/cart.api';
 import { useAuth } from '../../context/useAuth';
+import { getGuestCart, guestCartUpdatedEvent } from '../../utils/guestCart';
 import { adminAppUrl } from '../../utils/adminApp';
 import { ESSENTIALS_TYPES, FOOTWEAR_TYPES, SPORTSWEAR_TYPES, typeLabel } from '../../data/productTypes';
 
@@ -33,6 +34,7 @@ const mobileMenuSections = [
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const queryClient = useQueryClient();
   const { pathname } = useLocation();
 
   // Scroll-aware admin top navbar (Header 1 only): visible at the top, slides
@@ -86,6 +88,13 @@ export default function Navbar() {
   // Keep the bar visible while its mobile menu is open so the menu stays usable.
   const barHidden = isAdmin && navHidden && !mobileOpen;
 
+  useEffect(() => {
+    const refreshCart = () => queryClient.invalidateQueries({ queryKey: ['cart'] });
+    const eventName = guestCartUpdatedEvent();
+    window.addEventListener(eventName, refreshCart);
+    return () => window.removeEventListener(eventName, refreshCart);
+  }, [queryClient]);
+
   const { data: unreadNotifications = 0 } = useQuery({
     queryKey: ['notifications-count'],
     queryFn: async () => {
@@ -101,9 +110,9 @@ export default function Navbar() {
   });
 
   const { data: cartData } = useQuery({
-    queryKey: ['cart'],
-    queryFn: () => cartApi.getCart(),
-    enabled: isAuthenticated && !isAdmin,
+    queryKey: ['cart', isAuthenticated ? 'account' : 'guest'],
+    queryFn: () => (isAuthenticated ? cartApi.getCart() : Promise.resolve({ cart: { items: getGuestCart() } })),
+    enabled: !isAdmin,
   });
   const cartItems = cartData?.data?.cart?.items || cartData?.cart?.items || [];
   const cartCount = cartItems.reduce((total, item) => total + Number(item?.quantity || 0), 0);

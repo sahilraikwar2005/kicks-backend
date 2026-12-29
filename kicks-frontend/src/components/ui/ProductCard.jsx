@@ -7,6 +7,7 @@ import { primaryProductImage, NEUTRAL_PRODUCT_IMAGE } from './productImage';
 import { PRODUCT_TYPES } from '../../data/productTypes';
 import { useToast } from '../../context/useToast';
 import { useAuth } from '../../context/useAuth';
+import { addGuestCartItem } from '../../utils/guestCart';
 
 export default function ProductCard({ product }) {
   const navigate = useNavigate();
@@ -33,7 +34,11 @@ export default function ProductCard({ product }) {
   const isWishlisted = wishlistIds.some((item) => String(item?._id || item) === String(product?._id));
 
   const cartMutation = useMutation({
-    mutationFn: () => cartApi.addItem({ productId: product._id, variantId: availableVariant._id, quantity: 1 }),
+    mutationFn: () => (
+      isAuthenticated
+        ? cartApi.addItem({ productId: product._id, variantId: availableVariant._id, quantity: 1 })
+        : addGuestCartItem(product, availableVariant, 1)
+    ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['cart'] });
       showToast('Added to cart', 'success');
@@ -51,12 +56,6 @@ export default function ProductCard({ product }) {
   });
 
   const handleQuickAdd = async () => {
-    if (!isAuthenticated) {
-      showToast('Please log in to continue', 'info');
-      navigate('/login');
-      return;
-    }
-
     if (!product?._id || !availableVariant?._id) {
       showToast('Select a size on the product page to continue', 'info');
       navigate(`/products/${product?.slug}`);

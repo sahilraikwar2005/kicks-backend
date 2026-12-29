@@ -61,6 +61,16 @@ test('1. Email templates generate valid HTML and text with proper layout', async
     paymentStatus: 'PAID',
     paymentId: 'pay_tmpl_999',
     items: [{ productName: 'Air Jordan 1', size: 'UK 9', color: 'Bred', sku: 'AJ1-BRED', quantity: 1, unitPrice: 4500, finalPrice: 4500 }],
+    shippingAddress: {
+      firstName: 'Alex',
+      lastName: 'Mercer',
+      phone: '+919876543210',
+      addressLine1: '12 Stadium Road',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      postalCode: '400001',
+      country: 'India',
+    },
   };
 
   await sendWelcomeEmail(dummyUser);
@@ -86,6 +96,11 @@ test('1. Email templates generate valid HTML and text with proper layout', async
   assert.equal(sentEmails.length, 5);
   assert.match(sentEmails[4].subject, /Order Confirmed: KICKS-TMPL-1234/i);
   assert.match(sentEmails[4].html, /Air Jordan 1/);
+  assert.match(sentEmails[4].html, /Delivery address/);
+  assert.match(sentEmails[4].html, /12 Stadium Road/);
+  assert.match(sentEmails[4].html, /Payment Status: PAID/);
+  assert.match(sentEmails[4].text, /Qty: 1.*INR 4500 each/);
+  assert.match(sentEmails[4].text, /Carrier and tracking details will be shared once the order is dispatched/);
 
   await sendPaymentConfirmationEmail(dummyUser, dummyOrder);
   assert.equal(sentEmails.length, 6);
@@ -114,6 +129,24 @@ test('1. Email templates generate valid HTML and text with proper layout', async
   await sendDeliveryEmail(dummyUser, dummyOrder);
   assert.equal(sentEmails.length, 12);
   assert.match(sentEmails[11].subject, /Delivered: AJ SPORTS Order KICKS-TMPL-1234/i);
+});
+
+test('order confirmation includes available tracking information', async () => {
+  await sendOrderConfirmationEmail(
+    { email: 'email-test-tracking@kicks.test', firstName: 'Alex' },
+    {
+      orderNumber: 'KICKS-TRACK-123',
+      grandTotal: 1000,
+      paymentStatus: 'PENDING',
+      items: [],
+      shipment: { awb: 'AWB-TRACK-123', trackingUrl: 'https://tracking.example.test/AWB-TRACK-123' },
+    },
+  );
+
+  assert.equal(sentEmails.length, 1);
+  assert.match(sentEmails[0].text, /Tracking: AWB-TRACK-123/);
+  assert.match(sentEmails[0].html, /AWB-TRACK-123/);
+  assert.match(sentEmails[0].html, /https:\/\/tracking\.example\.test\/AWB-TRACK-123/);
 });
 
 test('2. Forgot password security: sends ONLY to registered account email, suppresses unregistered', async () => {

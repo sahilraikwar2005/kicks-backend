@@ -92,6 +92,21 @@ const resolveItemImage = (product, variant) =>
 
 export const orderService = {
   async createOrderFromCart(userId, payload = {}) {
+    const customer = await User.findById(userId)
+      .select('firstName lastName email phone phoneVerified pendingPhone role')
+      .lean();
+    if (!customer || customer.role !== 'CUSTOMER' || !customer.phoneVerified || customer.pendingPhone) {
+      const error = new Error('Verify your mobile number before placing an order.');
+      error.statusCode = 403;
+      throw error;
+    }
+    const orderEmail = String(payload.email || customer.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(orderEmail)) {
+      const error = new Error('Enter a valid email address for order updates.');
+      error.statusCode = 400;
+      throw error;
+    }
+
     const cart = await Cart.findOne({ userId });
     if (!cart || cart.items.length === 0) {
       const error = new Error('Cart is empty');
@@ -102,7 +117,6 @@ export const orderService = {
     const address = await Address.findOne({ _id: payload.addressId, user: userId }).lean();
     if (!address) { const error = new Error('A valid shipping address is required'); error.statusCode = 400; throw error; }
     assertOrderAddress(address);
-    const customer = await User.findById(userId).select('firstName lastName email phone').lean();
     const productIds = cart.items.map((item) => item.productId);
     const products = await Product.find({ _id: { $in: productIds } });
     const productMap = new Map(products.map((product) => [String(product._id), product]));
@@ -159,7 +173,12 @@ export const orderService = {
       orderNumber: `KICKS-${Date.now()}`,
       items: orderItems,
       shippingAddress: { ...address, _id: undefined },
-      customerSnapshot: customer,
+      customerSnapshot: {
+        firstName: customer.firstName,
+        lastName: customer.lastName,
+        email: orderEmail,
+        phone: customer.phone,
+      },
       subtotal,
       discountAmount,
       shippingCharge,
@@ -169,8 +188,8 @@ export const orderService = {
     });
 
     try {
-      const recipient = customer?.email ? customer : await User.findById(userId).select('firstName lastName email');
-      if (recipient?.email && (await adminSettingsService.isEmailEnabled('order'))) {
+      const recipient = { ...customer, email: orderEmail };
+      if (await adminSettingsService.isEmailEnabled('order')) {
         await sendOrderConfirmationEmail(recipient, order);
       }
     } catch (error) {

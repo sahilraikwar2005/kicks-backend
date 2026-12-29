@@ -12,6 +12,11 @@ export const cartController = {
     return res.status(200).json(apiSuccess('Item added to cart', { cart }));
   },
 
+  mergeGuestCart: async (req, res) => {
+    const cart = await cartService.mergeGuestCart(req.user._id, req.body);
+    return res.status(200).json(apiSuccess('Guest cart merged successfully', { cart }));
+  },
+
   updateItem: async (req, res) => {
     const cart = await cartService.updateItem(req.user._id, req.params.variantId, req.body.quantity);
     return res.status(200).json(apiSuccess('Cart item updated', { cart }));

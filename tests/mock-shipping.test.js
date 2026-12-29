@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { connectDatabase, closeDatabase } from '../src/config/database.js';
 import { shippingConfig } from '../src/config/shipping.js';
@@ -14,6 +13,7 @@ import Shipment from '../src/modules/shipments/model.js';
 import ShipmentWebhookEvent from '../src/modules/shipments/webhook.model.js';
 import { InventoryMovement } from '../src/modules/inventory/model.js';
 import { shipmentService } from '../src/modules/shipments/service.js';
+import { signAccessToken } from '../src/utils/jwt.js';
 
 // Mock-shipping workflow coverage. All fixtures use the mockt- prefix and are
 // removed afterwards — shared development data is never touched. No test hits
@@ -60,7 +60,6 @@ const makeUser = (n, role = 'CUSTOMER') => User.create({
   firstName: 'Mock',
   lastName: `Tester${n}`,
   email: emailFor(n),
-  password: bcrypt.hashSync('Customer123', 12),
   role,
 });
 
@@ -97,18 +96,6 @@ const cleanupOrder = async ({ user, order } = {}) => {
     await Order.deleteOne({ _id: order._id });
   }
   if (user) await User.deleteOne({ _id: user._id });
-};
-
-const loginCookie = async (email, password) => {
-  const response = await fetch(`${apiBase}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  assert.equal(response.status, 200);
-  const raw = response.headers.get('set-cookie') || '';
-  const access = (raw.match(/accessToken=([^;]+)/) || [])[1] || '';
-  return `accessToken=${access}`;
 };
 
 test('1/4/5/7: paid order creates a uniquely-identified mock shipment with label', async () => {
@@ -311,7 +298,11 @@ test('21: simulation endpoints require admin (401 anonymous, 403 customer)', asy
   const customer = await makeUser('c21x');
   try {
     const shipment = await shipmentService.createForOrder(fixture.order._id);
-    const customerCookie = await loginCookie(customer.email, 'Customer123');
+    const customerCookie = `accessToken=${signAccessToken({
+      sub: String(customer._id),
+      role: 'CUSTOMER',
+      authMethod: 'mobile_otp',
+    })}`;
 
     const forbidden = await fetch(`${apiBase}/admin/shipments/${shipment._id}/mock/event`, {
       method: 'POST',

@@ -9,8 +9,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Edit3,
-  Eye,
-  EyeOff,
   ExternalLink,
   FileText,
   Heart,
@@ -43,12 +41,21 @@ import { notificationsApi } from './api/notifications.api';
 import { ordersApi } from './api/orders.api';
 import { wishlistApi } from './api/wishlist.api';
 import { useAuth } from './context/useAuth';
+import { isValidIndianMobile, normalizeIndianMobile } from './utils/phone';
+import {
+  clearGuestCart,
+  getGuestCart,
+  guestCartUpdatedEvent,
+  removeGuestCartItem,
+  updateGuestCartItem,
+} from './utils/guestCart';
 import { ToastProvider } from './context/ToastProvider';
 import { useToast } from './context/useToast';
 import Layout from './components/layout/Layout';
 import HomePage from './pages/HomePage';
 import ShopPage from './pages/ShopPage';
 import ProductDetailPage from './pages/ProductDetailPage';
+import PhoneLoginPage from './pages/PhoneLoginPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -59,44 +66,13 @@ const queryClient = new QueryClient({
   },
 });
 
-const loginSchema = z.object({
-  email: z.string().email('Valid email required'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-});
-
-const registerEmailSchema = z.object({
-  fullName: z.string().trim().min(2, 'Enter your full name'),
-  email: z.string().email('Valid email required'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
-  confirmPassword: z.string().min(8, 'Confirm your password'),
-}).refine((values) => values.password === values.confirmPassword, {
-  message: 'Passwords do not match',
-  path: ['confirmPassword'],
-});
-
-const registrationFields = new Set(['name', 'email', 'password', 'captchaToken']);
-
-function getRegistrationFieldError(message) {
-  const field = message?.match(/^"([^"]+)"/)?.[1];
-  return registrationFields.has(field) ? field : null;
-}
-
-function getRegistrationErrorMessage(error) {
-  if (error?.status === 409) return error?.message || 'An account with these details already exists.';
-  if (error?.status === 429) return error?.message || 'Too many attempts. Please try again shortly.';
-  if (error?.status === 400 && error?.message === 'Validation failed') return 'Please check the highlighted fields.';
-  if (error?.status === 400 || error?.status === 503) return error?.message || 'Unable to create your account. Please try again.';
-  return 'Unable to create your account. Please try again.';
-}
-
 function ProtectedRoute() {
   const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) return <div className="p-8 text-center text-white">Checking session...</div>;
-  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
+  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace state={{ from: location }} />;
 }
-
-const isAdminRole = (role) => role === 'ADMIN';
 
 function CustomerRoute() {
   const { isAuthenticated, isAdmin, loading } = useAuth();
@@ -177,17 +153,17 @@ function AppShell() {
         <Route path="/refund-cancellation-policy" element={<PolicyPage title="Refund & Cancellation Policy" />} />
         <Route path="/authenticity" element={<AuthenticityPage />} />
         <Route path="/order-success/:id" element={<OrderSuccessPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
-        <Route path="/verify-email" element={<VerifyEmailPage />} />
-        <Route path="/change-password" element={<ChangePasswordPage />} />
+        <Route path="/cart" element={<CartPage />} />
+        <Route path="/login" element={<PhoneLoginPage />} />
+        <Route path="/register" element={<PhoneLoginPage />} />
+        <Route path="/forgot-password" element={<Navigate to="/login" replace />} />
+        <Route path="/reset-password" element={<Navigate to="/login" replace />} />
+        <Route path="/verify-email" element={<Navigate to="/login" replace />} />
+        <Route path="/change-password" element={<Navigate to="/login" replace />} />
         <Route path="/cms/:slug" element={<CmsPage />} />
         <Route element={<ProtectedRoute />}>
           <Route element={<CustomerRoute />}>
             <Route path="/wishlist" element={<WishlistPage />} />
-            <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/account/profile" element={<AccountPage initialTab="profile" />} />
@@ -215,40 +191,6 @@ export default function App() {
         </ToastProvider>
       </QueryClientProvider>
     </HelmetProvider>
-  );
-}
-
-function PasswordField({ label, name, register, error, placeholder = 'Enter password' }) {
-  const [showPassword, setShowPassword] = useState(false);
-
-  return (
-    <div>
-      {label && (
-        <label htmlFor={name} className="mb-2 block text-sm text-[#d5d5d5]">
-          {label}
-        </label>
-      )}
-      <div className="relative">
-        <input
-          id={name}
-          type={showPassword ? 'text' : 'password'}
-          {...register(name)}
-          className="w-full kicks-field pr-12 text-white outline-none transition focus:border-white/25"
-          placeholder={placeholder}
-          aria-label={label || placeholder}
-        />
-        <button
-          type="button"
-          onClick={() => setShowPassword((current) => !current)}
-          className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-[#d9d9d9] transition hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/50"
-          aria-label={showPassword ? 'Hide password' : 'Show password'}
-          title={showPassword ? 'Hide password' : 'Show password'}
-        >
-          {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
-        </button>
-      </div>
-      {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
-    </div>
   );
 }
 
@@ -730,28 +672,53 @@ function CartPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const { data, isLoading, isError } = useQuery({ queryKey: ['cart'], queryFn: () => cartApi.getCart() });
+  const { isAuthenticated, syncGuestCart } = useAuth();
+  const [savedGuestItems, setSavedGuestItems] = useState(() => getGuestCart().length);
+  useEffect(() => {
+    const refreshCart = () => queryClient.invalidateQueries({ queryKey: ['cart'] });
+    const eventName = guestCartUpdatedEvent();
+    window.addEventListener(eventName, refreshCart);
+    return () => window.removeEventListener(eventName, refreshCart);
+  }, [queryClient]);
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['cart', isAuthenticated ? 'account' : 'guest'],
+    queryFn: () => (isAuthenticated ? cartApi.getCart() : Promise.resolve({ cart: { items: getGuestCart() } })),
+  });
 
   const cart = unwrapPayload(data)?.cart ?? unwrapPayload(data) ?? {};
   const items = Array.isArray(cart?.items) ? cart.items : [];
   const subtotal = items.reduce((sum, item) => sum + Number(item.unitPrice || item.price || 0) * Number(item.quantity || 0), 0);
 
   const updateMutation = useMutation({
-    mutationFn: ({ variantId, quantity }) => cartApi.updateItem(variantId, quantity),
+    mutationFn: ({ variantId, quantity }) => (
+      isAuthenticated
+        ? cartApi.updateItem(variantId, quantity)
+        : updateGuestCartItem(variantId, quantity)
+    ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cart'] }),
     onError: (error) => showToast(error?.message || 'Unable to update cart item.', 'error'),
   });
 
   const removeMutation = useMutation({
-    mutationFn: (variantId) => cartApi.removeItem(variantId),
+    mutationFn: (variantId) => (isAuthenticated ? cartApi.removeItem(variantId) : removeGuestCartItem(variantId)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cart'] }),
     onError: (error) => showToast(error?.message || 'Unable to remove cart item.', 'error'),
   });
 
   const clearMutation = useMutation({
-    mutationFn: () => cartApi.clearCart(),
+    mutationFn: () => (isAuthenticated ? cartApi.clearCart() : clearGuestCart()),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cart'] }),
     onError: (error) => showToast(error?.message || 'Unable to clear your cart.', 'error'),
+  });
+
+  const syncGuestCartMutation = useMutation({
+    mutationFn: syncGuestCart,
+    onSuccess: async () => {
+      setSavedGuestItems(0);
+      await queryClient.invalidateQueries({ queryKey: ['cart'] });
+      showToast('Your saved cart is ready for checkout.', 'success');
+    },
+    onError: (error) => showToast(error?.message || 'Unable to sync your saved cart.', 'error'),
   });
 
   const cartImageFallback = NEUTRAL_PRODUCT_IMAGE;
@@ -763,6 +730,15 @@ function CartPage() {
         <p className="kicks-eyebrow">Your cart</p>
         <h1 className="mt-3 kicks-section-title">Cart</h1>
       </div>
+
+      {isAuthenticated && savedGuestItems > 0 && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-white/10 bg-[#111111] p-4">
+          <p className="text-sm text-[#d7d7d7]">{savedGuestItems} saved guest-cart item{savedGuestItems === 1 ? '' : 's'} are ready to add to your account.</p>
+          <button type="button" onClick={() => syncGuestCartMutation.mutate()} disabled={syncGuestCartMutation.isPending} className="kicks-btn kicks-btn-secondary kicks-btn-sm">
+            {syncGuestCartMutation.isPending ? 'Syncing...' : 'Sync saved cart'}
+          </button>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="h-[300px] animate-pulse rounded-[28px] bg-[#111111]" />
@@ -819,7 +795,14 @@ function CartPage() {
               <div className="flex justify-between"><span>Discount</span><span>{formatMoney(0)}</span></div>
               <div className="flex justify-between border-t border-white/10 pt-4 text-lg font-semibold text-white"><span>Total</span><span>{formatMoney(subtotal)}</span></div>
             </div>
-            <button type="button" onClick={() => navigate('/checkout')} className="mt-6 block w-full kicks-btn kicks-btn-primary">Proceed to checkout</button>
+            {!isAuthenticated && <p className="mt-5 text-xs leading-relaxed text-[#a8a8a8]">Your cart is saved on this device. Sign in or create an account to continue to secure checkout.</p>}
+            <button
+              type="button"
+              onClick={() => navigate(isAuthenticated ? '/checkout' : '/login', { state: { from: { pathname: '/checkout' } } })}
+              className="mt-6 block w-full kicks-btn kicks-btn-primary"
+            >
+              {isAuthenticated ? 'Proceed to checkout' : 'Login to continue'}
+            </button>
             <button type="button" disabled={clearMutation.isPending} onClick={() => clearMutation.mutate()} className="kicks-btn kicks-btn-secondary mt-3 w-full sm:mt-4">{clearMutation.isPending ? 'Clearing...' : 'Clear cart'}</button>
           </aside>
         </div>
@@ -832,13 +815,16 @@ function CheckoutPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  const { user } = useAuth();
+  const mobileVerified = Boolean(user?.phoneVerified && !user?.mobileVerificationPending);
 
-  const { data: cartData, isLoading: cartLoading, isError: cartError } = useQuery({ queryKey: ['cart'], queryFn: () => cartApi.getCart() });
+  const { data: cartData, isLoading: cartLoading, isError: cartError } = useQuery({ queryKey: ['cart', 'account'], queryFn: () => cartApi.getCart() });
   const { data: addressesData, isLoading: addressesLoading } = useQuery({ queryKey: ['addresses'], queryFn: () => addressesApi.list() });
 
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [showAddressForm, setShowAddressForm] = useState(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [orderEmail, setOrderEmail] = useState(user?.email || '');
   const [pinLookup, setPinLookup] = useState({ status: 'idle', result: null });
   // Bumps whenever the address form session ends so the PIN field remounts
   // with fresh transient verification state (cached lookups are preserved).
@@ -862,6 +848,7 @@ function CheckoutPage() {
   const subtotal = items.reduce((sum, item) => sum + Number(item.unitPrice || item.price || 0) * Number(item.quantity || 0), 0);
   const defaultAddress = addressList.find((address) => address.isDefault) || addressList[0];
   const activeAddressId = selectedAddressId || defaultAddress?._id || defaultAddress?.id || '';
+  const effectiveOrderEmail = orderEmail || user?.email || '';
 
   const loadRazorpayScript = () => new Promise((resolve, reject) => {
     if (window.Razorpay) {
@@ -926,8 +913,16 @@ function CheckoutPage() {
   });
 
   const payNow = async () => {
+    if (!mobileVerified) {
+      showToast('Verify your mobile number before placing an order.', 'error');
+      return;
+    }
     if (!activeAddressId) {
       showToast('Please select or add a delivery address.', 'error');
+      return;
+    }
+    if (!z.string().email('Enter a valid email address for order updates.').safeParse(effectiveOrderEmail.trim()).success) {
+      showToast('Enter a valid email address for order updates.', 'error');
       return;
     }
 
@@ -937,6 +932,7 @@ function CheckoutPage() {
     try {
       const orderResponse = await ordersApi.checkout({
         addressId: activeAddressId,
+        email: effectiveOrderEmail.trim(),
       });
 
       const order = unwrapPayload(orderResponse)?.order ?? orderResponse?.order ?? {};
@@ -1062,6 +1058,24 @@ function CheckoutPage() {
       <div className="mb-6 sm:mb-8">
         <p className="kicks-eyebrow">Checkout</p>
         <h1 className="mt-3 kicks-section-title">Secure checkout</h1>
+      </div>
+
+      <div className="mb-6">
+        <MobileVerificationPanel required />
+      </div>
+
+      <div className="mb-6 rounded-[24px] border border-white/10 bg-[#111111] p-5 sm:p-6">
+        <label htmlFor="checkout-order-email" className="mb-2 block text-sm font-semibold text-white">Email for order updates</label>
+        <input
+          id="checkout-order-email"
+          type="email"
+          autoComplete="email"
+          value={effectiveOrderEmail}
+          onChange={(event) => setOrderEmail(event.target.value)}
+          className="w-full kicks-field text-white outline-none transition focus:border-white/25"
+          placeholder="you@example.com"
+        />
+        <p className="mt-2 text-xs text-[#8d8d8d]">Used only for order confirmation and delivery updates. It is not required to sign in.</p>
       </div>
 
       <div className="grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -1196,9 +1210,9 @@ function CheckoutPage() {
 
           <button
             type="button"
-            disabled={!activeAddressId || isProcessingPayment}
+            disabled={!activeAddressId || !mobileVerified || isProcessingPayment}
             onClick={payNow}
-            title={!activeAddressId ? 'Select a delivery address above to enable payment' : 'Pay securely with Razorpay'}
+            title={!mobileVerified ? 'Verify your mobile number to enable payment' : !activeAddressId ? 'Select a delivery address above to enable payment' : 'Pay securely with Razorpay'}
             className="mt-6 w-full kicks-btn kicks-btn-primary transition disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isProcessingPayment && <Loader2 size={15} className="animate-spin" />}
@@ -1206,6 +1220,7 @@ function CheckoutPage() {
           </button>
 
           {!activeAddressId && <p role="alert" className="mt-3 text-center text-sm text-red-300">Select a delivery address above to enable payment.</p>}
+          {!mobileVerified && <p role="alert" className="mt-3 text-center text-sm text-amber-100">Verify your mobile number above before placing this order.</p>}
 
           <p className="mt-4 text-center text-xs leading-relaxed text-[#8d8d8d]">
             By placing this order, you acknowledge the product information and authenticity disclosure shown on this website.{' '}
@@ -1821,6 +1836,194 @@ function OrderDetailPage() {
   );
 }
 
+function MobileVerificationPanel({ required = false }) {
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+  const { refreshUser, user } = useAuth();
+  const [phone, setPhone] = useState(user?.pendingPhone || user?.phone || '');
+  const [code, setCode] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [currentTime, setCurrentTime] = useState(null);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['mobile-verification'],
+    queryFn: () => authApi.mobileVerificationStatus(),
+  });
+  const status = unwrapPayload(data)?.mobileVerification;
+  const resendAt = status?.resendAvailableAt ? new Date(status.resendAvailableAt).getTime() : 0;
+  const cooldown = currentTime === null
+    ? Number(status?.resendAfterSeconds) || 0
+    : Math.max(0, Math.ceil((resendAt - currentTime) / 1000));
+
+  useEffect(() => {
+    if (!resendAt) return undefined;
+    const timer = window.setInterval(() => setCurrentTime(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [resendAt]);
+
+  const refreshStatus = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['mobile-verification'] });
+    await refreshUser();
+  };
+
+  const startVerification = async (event) => {
+    event.preventDefault();
+    if (!isValidIndianMobile(phone)) {
+      setErrorMessage('Enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+    setSubmitting(true);
+    setErrorMessage('');
+    try {
+      const response = await authApi.startMobileVerification({ phone: normalizeIndianMobile(phone) });
+      const result = unwrapPayload(response)?.mobileVerification;
+      setEditing(false);
+      setCode('');
+      await refreshStatus();
+      if (result?.verified) showToast('This mobile number is already verified.', 'success');
+      else showToast('Mobile verification code sent. Check the backend terminal in local console mode.', 'success');
+    } catch (requestError) {
+      setErrorMessage(requestError?.message || 'Unable to send the mobile verification code.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const verifyCode = async (event) => {
+    event.preventDefault();
+    if (!/^\d{6}$/.test(code)) {
+      setErrorMessage('Enter the 6-digit verification code.');
+      return;
+    }
+    setSubmitting(true);
+    setErrorMessage('');
+    try {
+      await authApi.verifyMobileVerification({ code });
+      setCode('');
+      await refreshStatus();
+      showToast('Mobile number verified.', 'success');
+    } catch (requestError) {
+      setErrorMessage(requestError?.message || 'Unable to verify the mobile number.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resendCode = async () => {
+    setSubmitting(true);
+    setErrorMessage('');
+    try {
+      await authApi.resendMobileVerification();
+      setCode('');
+      await queryClient.invalidateQueries({ queryKey: ['mobile-verification'] });
+      showToast('A new mobile verification code was sent.', 'success');
+    } catch (requestError) {
+      setErrorMessage(requestError?.message || 'Unable to resend the verification code.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const verified = Boolean(status?.verified);
+  const pending = Boolean(status?.pending);
+
+  return (
+    <section className="rounded-[24px] border border-white/10 bg-[#111111] p-5 sm:p-6" aria-label="Mobile verification">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="kicks-eyebrow">Mobile number</p>
+          <h2 className="mt-2 text-lg font-bold text-white">{required ? 'Verify before checkout' : 'Mobile verification'}</h2>
+        </div>
+        <span className={`rounded-full border px-3 py-1 text-[10px] uppercase tracking-[0.2em] ${verified ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200' : 'border-amber-300/30 bg-amber-300/10 text-amber-100'}`}>
+          {verified ? 'Verified' : pending ? 'Verification pending' : 'Not verified'}
+        </span>
+      </div>
+
+      {isLoading ? (
+        <p className="mt-4 text-sm text-[#a8a8a8]">Checking mobile status...</p>
+      ) : isError ? (
+        <p role="alert" className="mt-4 text-sm text-red-200">Unable to load mobile verification status.</p>
+      ) : (
+        <>
+          <p className="mt-3 text-sm leading-relaxed text-[#b7b7b7]">
+            {verified
+              ? `Verified number: ${status.phone}`
+              : pending
+                ? `Enter the code sent to ${status.maskedPhone || status.pendingPhone}.`
+                : 'Verify your Indian mobile number to place an order.'}
+          </p>
+
+          {verified && !editing && (
+            <button type="button" onClick={() => { setEditing(true); setErrorMessage(''); }} className="mt-4 kicks-btn kicks-btn-secondary kicks-btn-sm">
+              Change Number
+            </button>
+          )}
+
+          {(!verified || editing) && (pending && !editing ? (
+            <form onSubmit={verifyCode} className="mt-4 space-y-3">
+              <label htmlFor="mobile-verification-code" className="block text-sm text-[#d5d5d5]">6-digit mobile code</label>
+              <input
+                id="mobile-verification-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                className="w-full kicks-field text-white outline-none transition focus:border-white/25"
+                placeholder="Enter code"
+              />
+              <div className="flex flex-wrap gap-3">
+                <button type="submit" disabled={submitting} className="kicks-btn kicks-btn-primary kicks-btn-sm disabled:opacity-60">
+                  {submitting ? 'Verifying...' : 'Verify Mobile'}
+                </button>
+                <button type="button" onClick={resendCode} disabled={submitting || cooldown > 0} className="kicks-btn kicks-btn-secondary kicks-btn-sm disabled:opacity-50">
+                  {cooldown > 0 ? `Resend OTP in ${cooldown}s` : submitting ? 'Sending...' : 'Resend OTP'}
+                </button>
+                <button type="button" onClick={() => { setEditing(true); setErrorMessage(''); }} className="kicks-btn kicks-btn-secondary kicks-btn-sm">
+                  Change Number
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={startVerification} className="mt-4 space-y-3">
+              <label htmlFor="mobile-verification-phone" className="block text-sm text-[#d5d5d5]">Indian mobile number</label>
+              <input
+                id="mobile-verification-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                className="w-full kicks-field text-white outline-none transition focus:border-white/25"
+                placeholder="+91 98765 43210"
+              />
+              <div className="flex flex-wrap gap-3">
+                <button type="submit" disabled={submitting} className="kicks-btn kicks-btn-primary kicks-btn-sm disabled:opacity-60">
+                  {submitting ? 'Sending...' : verified ? 'Send verification code' : pending ? 'Send code to new number' : 'Verify Mobile'}
+                </button>
+                {verified && (
+                  <button type="button" onClick={() => { setEditing(false); setPhone(status.phone || ''); }} className="kicks-btn kicks-btn-secondary kicks-btn-sm">
+                    Cancel
+                  </button>
+                )}
+                {pending && editing && (
+                  <button type="button" onClick={() => { setEditing(false); setPhone(status.pendingPhone || ''); }} className="kicks-btn kicks-btn-secondary kicks-btn-sm">
+                    Use pending number
+                  </button>
+                )}
+              </div>
+            </form>
+          ))}
+        </>
+      )}
+
+      {errorMessage && <p role="alert" className="mt-3 rounded-[14px] border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">{errorMessage}</p>}
+    </section>
+  );
+}
+
 function AccountOverviewSection({ user, onNavigate }) {
   const ordersQuery = useQuery({ queryKey: ['orders'], queryFn: () => ordersApi.listForUser() });
   const addressesQuery = useQuery({ queryKey: ['addresses'], queryFn: () => addressesApi.list() });
@@ -1871,6 +2074,7 @@ function AccountOverviewSection({ user, onNavigate }) {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      <MobileVerificationPanel />
       <div className="rounded-[24px] border border-white/10 bg-[#111111] p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-[#181818] text-2xl font-black text-white sm:h-20 sm:w-20 sm:text-3xl" aria-hidden="true">
@@ -1878,13 +2082,13 @@ function AccountOverviewSection({ user, onNavigate }) {
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              {user?.emailVerified ? (
+              {user?.phoneVerified && !user?.mobileVerificationPending ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#181818] px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-[#9feec8]">
-                  <Check size={11} /> Verified
+                  <Check size={11} /> Mobile verified
                 </span>
               ) : (
                 <span className="inline-flex items-center rounded-full border border-white/10 bg-[#181818] px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-[#a0a0a0]">
-                  Unverified
+                  Verify mobile
                 </span>
               )}
               <span className="inline-flex items-center rounded-full border border-white/10 bg-[#181818] px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-[#a0a0a0]">
@@ -1894,7 +2098,7 @@ function AccountOverviewSection({ user, onNavigate }) {
             <h2 className="mt-2 truncate text-xl font-black uppercase tracking-[-0.04em] text-white sm:text-2xl">
               {user?.firstName || 'Customer'} {user?.lastName || ''}
             </h2>
-            <p className="mt-1 truncate text-sm text-[#a1a1a1]">{user?.email}</p>
+            <p className="mt-1 truncate text-sm text-[#a1a1a1]">{user?.email || 'Email can be added at checkout for order updates'}</p>
           </div>
           <button
             type="button"
@@ -1935,7 +2139,7 @@ function AccountProfileSection({ user }) {
   const details = [
     { label: 'First name', value: user?.firstName || '—' },
     { label: 'Last name', value: user?.lastName || '—' },
-    { label: 'Account email', value: user?.email || '—', truncate: true },
+    { label: 'Order email', value: user?.email || 'Add at checkout', truncate: true },
     { label: 'Phone number', value: user?.phone || 'Not provided' },
     { label: 'Account role', value: user?.role || 'CUSTOMER' },
     {
@@ -1948,6 +2152,7 @@ function AccountProfileSection({ user }) {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      <MobileVerificationPanel />
       <div className="rounded-[24px] border border-white/10 bg-[#111111] p-5 sm:p-6">
         <div className="flex items-center gap-4">
           <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-[#181818] text-2xl font-black text-white" aria-hidden="true">
@@ -2487,45 +2692,17 @@ function AccountOrdersSection() {
 
 function AccountPasswordSection() {
   const { showToast } = useToast();
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
-  const forgotHref = user?.email ? `/forgot-password?email=${encodeURIComponent(user.email)}` : '/forgot-password';
-  const passwordChangeSchema = z.object({
-    currentPassword: z.string().min(1, 'Current password is required'),
-    newPassword: z.string().min(8, 'New password must be at least 8 characters'),
-    confirmPassword: z.string().min(1, 'Please confirm your new password'),
-  }).refine((data) => data.newPassword === data.confirmPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmPassword'],
-  });
-
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({
-    resolver: zodResolver(passwordChangeSchema),
-    defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
-  });
-
-  const onSubmit = async (values) => {
-    try {
-      await authApi.changePassword({
-        currentPassword: values.currentPassword,
-        newPassword: values.newPassword,
-      });
-      showToast('Password changed successfully.', 'success');
-      reset();
-    } catch (error) {
-      showToast(error?.message || 'Unable to update password. Please check your current password.', 'error');
-    }
-  };
-
   const signOutEverywhere = async () => {
-    if (!window.confirm('Sign out on all devices, including this one? You will need to log in again.')) return;
+    if (!window.confirm('Sign out on all devices, including this one? You will need a mobile verification code to sign in again.')) return;
     try {
       await authApi.logoutAll();
     } catch (error) {
       showToast(error?.message || 'Unable to sign out everywhere.', 'error');
       return;
     }
-    showToast('Signed out everywhere. Please log in again.', 'success');
+    showToast('Signed out everywhere. Please verify your mobile number to sign in again.', 'success');
     try {
       await logout();
     } finally {
@@ -2537,59 +2714,14 @@ function AccountPasswordSection() {
     <div className="max-w-3xl space-y-6">
       <div>
         <p className="text-[10px] uppercase tracking-[0.28em] text-[#8d8d8d]">Security Settings</p>
-        <h2 className="mt-1 text-2xl font-black uppercase tracking-[-0.04em] text-white">Change Password</h2>
+        <h2 className="mt-1 text-2xl font-black uppercase tracking-[-0.04em] text-white">Sign-in &amp; security</h2>
       </div>
 
-      <div className="rounded-[24px] border border-white/10 bg-[#111111] p-6 md:p-8">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-          <PasswordField
-            label="Current Password"
-            name="currentPassword"
-            register={register}
-            error={errors.currentPassword?.message}
-            placeholder="Enter current password"
-          />
-
-          <div className="grid gap-5 sm:grid-cols-2">
-            <PasswordField
-              label="New Password"
-              name="newPassword"
-              register={register}
-              error={errors.newPassword?.message}
-              placeholder="Minimum 8 characters"
-            />
-
-            <PasswordField
-              label="Confirm New Password"
-              name="confirmPassword"
-              register={register}
-              error={errors.confirmPassword?.message}
-              placeholder="Confirm new password"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-white/[0.08] bg-white/[0.02] px-4 py-3">
-            <span className="text-sm text-[#a8a8a8]">Can&apos;t remember your current password?</span>
-            <Link to={forgotHref} className="text-sm font-bold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
-              Forgot your current password?
-            </Link>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="inline-flex w-full items-center justify-center gap-2 kicks-btn kicks-btn-primary transition hover:bg-[#e4e4e4] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[220px]"
-          >
-            {isSubmitting && <Loader2 size={16} className="animate-spin" />}
-            {isSubmitting ? 'Updating...' : 'Update Password'}
-          </button>
-        </form>
-      </div>
-
+      <MobileVerificationPanel />
       <div className="rounded-[24px] border border-white/10 bg-[#111111] p-5 sm:p-6">
         <h3 className="text-base font-bold text-white sm:text-lg">Active sessions</h3>
         <p className="mt-2 text-sm leading-relaxed text-[#a8a8a8]">
-          Signed in on another phone or computer? End every session at once. You will be signed out here too and need to log in again.
+          Customer sign-in uses a one-time code sent to your verified mobile number. End every session at once if you signed in on another device.
         </p>
         <button
           type="button"
@@ -2849,771 +2981,6 @@ function AccountPage({ initialTab }) {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function LoginPage() {
-  const { login, isAuthenticated, isAdmin } = useAuth();
-  const { showToast } = useToast();
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
-  });
-
-  const navigate = useNavigate();
-
-  const onSubmit = async (values) => {
-    try {
-      const payload = await login(values);
-      const signedInUser = payload?.data?.user || payload?.user || null;
-      showToast('Welcome back. You are signed in.', 'success');
-      if (isAdminRole(signedInUser?.role)) {
-        const target = adminAppUrl('/admin');
-        if (target) {
-          window.location.assign(target);
-          return;
-        }
-        showToast('Signed in as admin, but the admin console address is not configured. Please open the admin app directly.', 'error');
-        return;
-      }
-      navigate('/account', { replace: true });
-    } catch (error) {
-      showToast(error?.message || 'Login failed. Please check your credentials.', 'error');
-    }
-  };
-
-  if (isAuthenticated) {
-    if (isAdmin) {
-      const target = adminAppUrl('/admin');
-      if (target) {
-        window.location.assign(target);
-        return null;
-      }
-      return (
-        <div className="mx-auto max-w-[520px] px-4 py-16 text-center">
-          <p className="kicks-eyebrow">Admin account</p>
-          <h1 className="mt-4 kicks-section-title">Console not linked</h1>
-          <p className="mt-4 text-sm text-[#a8a8a8]">The admin console address is not configured for this storefront. Please open the admin app directly.</p>
-          <Link to="/" className="kicks-btn kicks-btn-secondary mt-6">Back to storefront</Link>
-        </div>
-      );
-    }
-    return <Navigate to="/account" replace />;
-  }
-
-  return (
-    <div className="mx-auto max-w-[600px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Login | AJ SPORTS" description="Login to your AJ SPORTS account" />
-      <div className="rounded-[28px] border border-white/10 bg-[#111111] p-6 sm:p-8 md:p-10">
-        <p className="kicks-eyebrow">Welcome back</p>
-        <h1 className="mt-4 kicks-section-title">Login</h1>
-
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">
-          <div>
-            <label className="mb-2 block text-sm text-[#d5d5d5]">Email</label>
-            <input {...register('email')} className="w-full kicks-field text-white outline-none transition focus:border-white/25" placeholder="you@example.com" />
-            {errors.email && <p className="mt-2 text-sm text-red-300">{errors.email.message}</p>}
-          </div>
-
-          <PasswordField
-            label="Password"
-            name="password"
-            register={register}
-            error={errors.password?.message}
-            placeholder="Your password"
-          />
-
-          <button disabled={isSubmitting} type="submit" className="w-full kicks-btn kicks-btn-primary transition hover:bg-[#e4e4e4] disabled:cursor-not-allowed disabled:opacity-70">
-            {isSubmitting ? 'Signing in...' : 'Login'}
-          </button>
-
-          <div className="flex items-center justify-between text-sm text-[#c4c4c4]">
-            <Link to="/register">Create account</Link>
-            <Link to="/forgot-password">Forgot password?</Link>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-function RegisterPage() {
-  const { isAuthenticated, isAdmin } = useAuth();
-  const { showToast } = useToast();
-
-  const [phase, setPhase] = useState('form');
-  const [formError, setFormError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [rawIdentifier, setRawIdentifier] = useState('');
-  const [maskedTarget, setMaskedTarget] = useState('');
-  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
-  const [otpError, setOtpError] = useState('');
-  const [verifying, setVerifying] = useState(false);
-  const [cooldown, setCooldown] = useState(0);
-  const [resending, setResending] = useState(false);
-
-  const { register, handleSubmit, setValue, setError, formState: { errors } } = useForm({
-    defaultValues: { fullName: '', email: '', password: '', confirmPassword: '' },
-  });
-
-  useEffect(() => {
-    if (cooldown <= 0) return undefined;
-    const timer = window.setInterval(() => setCooldown((current) => Math.max(0, current - 1)), 1000);
-    return () => window.clearInterval(timer);
-  }, [cooldown]);
-
-  const onSubmit = async (values) => {
-    setFormError('');
-    // Browser autofill can fill the DOM without firing input events, leaving
-    // the captured RHF submit object stale. Build fresh live values from the
-    // DOM and use them for validation and the API payload below.
-    const liveValues = {
-      ...values,
-      fullName: document.getElementById('register-fullname')?.value ?? values.fullName,
-      email: document.getElementById('register-email')?.value ?? values.email,
-      password: document.getElementById('password')?.value ?? values.password,
-      confirmPassword: document.getElementById('confirmPassword')?.value ?? values.confirmPassword,
-    };
-    setValue('fullName', liveValues.fullName, { shouldDirty: true });
-    setValue('email', liveValues.email, { shouldDirty: true });
-    setValue('password', liveValues.password, { shouldDirty: true });
-    setValue('confirmPassword', liveValues.confirmPassword, { shouldDirty: true });
-    const parsed = registerEmailSchema.safeParse(liveValues);
-    if (!parsed.success) {
-      parsed.error.issues.forEach((issue) => {
-        const field = issue.path[0];
-        if (typeof field === 'string') setError(field, { type: 'manual', message: issue.message });
-      });
-      showToast('Please check the highlighted fields.', 'error');
-      return;
-    }
-    const data = parsed.data;
-    const payload = {
-      name: data.fullName.trim(),
-      email: data.email.trim(),
-      password: data.password,
-      confirmPassword: data.confirmPassword,
-    };
-
-    setSubmitting(true);
-    try {
-      const response = await authApi.register(payload);
-      const result = response?.data ?? response ?? {};
-      setRawIdentifier(payload.email.toLowerCase());
-      setMaskedTarget(result.identifier || '');
-      setOtpDigits(['', '', '', '', '', '']);
-      setOtpError('');
-      setCooldown(Number(result.resendAfterSeconds) || 60);
-      setPhase('otp');
-      showToast('Code sent to your email.', 'success');
-    } catch (error) {
-      const fieldErrors = (error?.errors || [])
-        .map((message) => ({ field: getRegistrationFieldError(message), message }))
-        .filter(({ field }) => field);
-      fieldErrors.forEach(({ field, message }) => setError(field, { type: 'server', message }));
-      setFormError(getRegistrationErrorMessage(error));
-      showToast(getRegistrationErrorMessage(error), 'error');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const focusOtpBox = (index) => {
-    if (typeof document === 'undefined') return;
-    const box = document.getElementById(`register-otp-${index}`);
-    if (box) box.focus();
-  };
-
-  const handleOtpChange = (index, value) => {
-    const digit = String(value || '').replace(/\D/g, '').slice(-1);
-    setOtpDigits((current) => {
-      const next = [...current];
-      next[index] = digit;
-      return next;
-    });
-    setOtpError('');
-    if (digit && index < 5) focusOtpBox(index + 1);
-  };
-
-  const handleOtpKeyDown = (index, event) => {
-    if (event.key === 'Backspace' && !otpDigits[index] && index > 0) focusOtpBox(index - 1);
-  };
-
-  const handleOtpPaste = (event) => {
-    event.preventDefault();
-    const digits = String(event.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6).split('');
-    if (digits.length === 0) return;
-    setOtpDigits((current) => current.map((_, index) => digits[index] || ''));
-    setOtpError('');
-    focusOtpBox(Math.min(digits.length, 5));
-  };
-
-  const onVerify = async (event) => {
-    event.preventDefault();
-    const code = otpDigits.join('');
-    if (code.length !== 6) {
-      setOtpError('Enter the 6-digit code.');
-      return;
-    }
-    setVerifying(true);
-    setOtpError('');
-    try {
-      await authApi.verifyRegistrationOtp({ identifier: rawIdentifier, code });
-      showToast('Account verified. Welcome to AJ SPORTS.', 'success');
-      window.location.href = '/account';
-    } catch (error) {
-      setOtpError(error?.message || 'Verification failed. Please try again.');
-    } finally {
-      setVerifying(false);
-    }
-  };
-
-  const onResend = async () => {
-    if (resending || cooldown > 0) return;
-    setResending(true);
-    setOtpError('');
-    try {
-      const response = await authApi.resendRegistrationOtp({ identifier: rawIdentifier });
-      const result = response?.data ?? response ?? {};
-      setCooldown(Number(result.resendAfterSeconds) || 60);
-      setOtpDigits(['', '', '', '', '', '']);
-      showToast('A new code was sent.', 'success');
-      focusOtpBox(0);
-    } catch (error) {
-      setOtpError(error?.message || 'Could not resend the code.');
-    } finally {
-      setResending(false);
-    }
-  };
-
-  const backToForm = (event) => {
-    event.preventDefault();
-    setPhase('form');
-    setOtpError('');
-  };
-
-  if (isAuthenticated) {
-    if (isAdmin) {
-      const target = adminAppUrl('/admin');
-      if (target) {
-        window.location.assign(target);
-        return null;
-      }
-      return (
-        <div className="mx-auto max-w-[520px] px-4 py-16 text-center">
-          <p className="kicks-eyebrow">Admin account</p>
-          <h1 className="mt-4 kicks-section-title">Console not linked</h1>
-          <p className="mt-4 text-sm text-[#a8a8a8]">The admin console address is not configured for this storefront. Please open the admin app directly.</p>
-          <Link to="/" className="kicks-btn kicks-btn-secondary mt-6">Back to storefront</Link>
-        </div>
-      );
-    }
-    return <Navigate to="/account" replace />;
-  }
-
-  return (
-    <div className="mx-auto max-w-[600px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Register | AJ SPORTS" description="Create an AJ SPORTS account" />
-      <div className="rounded-[28px] border border-white/10 bg-[#111111] p-6 sm:p-8 md:p-10">
-        <p className="kicks-eyebrow">Start here</p>
-        <h1 className="mt-4 kicks-section-title">Create account</h1>
-
-        {phase === 'form' ? (
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5" noValidate>
-            <div>
-              <label className="mb-2 block text-sm text-[#d5d5d5]" htmlFor="register-fullname">Full name</label>
-              <input id="register-fullname" {...register('fullName')} autoComplete="name" className="w-full kicks-field text-white outline-none transition focus:border-white/25" placeholder="Aisha Patel" />
-              {errors.fullName && <p className="mt-2 text-sm text-red-300">{errors.fullName.message}</p>}
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm text-[#d5d5d5]" htmlFor="register-email">Email address</label>
-              <input id="register-email" {...register('email')} type="email" autoComplete="email" className="w-full kicks-field text-white outline-none transition focus:border-white/25" placeholder="you@example.com" />
-              {errors.email && <p className="mt-2 text-sm text-red-300">{errors.email.message}</p>}
-            </div>
-
-            <PasswordField label="Password" name="password" register={register} error={errors.password?.message} placeholder="Create a password (min 8 characters)" />
-            <PasswordField label="Confirm password" name="confirmPassword" register={register} error={errors.confirmPassword?.message} placeholder="Repeat your password" />
-
-            {formError && <p role="alert" className="rounded-[14px] border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">{formError}</p>}
-
-            <button type="submit" className="w-full kicks-btn kicks-btn-primary transition hover:bg-[#e4e4e4] disabled:cursor-not-allowed disabled:opacity-70" disabled={submitting}>
-              {submitting ? 'Sending code...' : 'Create account'}
-            </button>
-
-            <div className="text-center text-sm text-[#c4c4c4]">
-              Already have an account? <Link to="/login" className="text-white underline">Login</Link>
-            </div>
-          </form>
-        ) : (
-          <div className="mt-8">
-            <h2 className="text-xl font-bold text-white">
-              Verify email
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#a8a8a8]">
-              Enter the 6-digit code sent to{' '}
-              <span className="font-semibold text-white">{maskedTarget || 'your device'}</span>.
-            </p>
-
-            <form onSubmit={onVerify} className="mt-6">
-              <div className="flex justify-between gap-1.5 sm:gap-2" role="group" aria-label="6-digit verification code">
-                {otpDigits.map((digit, index) => (
-                  <input
-                    key={index}
-                    id={`register-otp-${index}`}
-                    value={digit}
-                    onChange={(event) => handleOtpChange(index, event.target.value)}
-                    onKeyDown={(event) => handleOtpKeyDown(index, event)}
-                    onPaste={handleOtpPaste}
-                    inputMode="numeric"
-                    autoComplete={index === 0 ? 'one-time-code' : 'off'}
-                    aria-label={`Digit ${index + 1}`}
-                    maxLength={1}
-                    className="h-12 min-w-0 flex-1 rounded-[10px] border border-white/10 bg-[#181818] text-center text-lg font-bold text-white outline-none transition focus:border-white/40"
-                  />
-                ))}
-              </div>
-
-              {otpError && <p role="alert" className="mt-3 rounded-[14px] border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">{otpError}</p>}
-
-              <button type="submit" disabled={verifying} className="mt-5 w-full kicks-btn kicks-btn-primary transition hover:bg-[#e4e4e4] disabled:cursor-wait disabled:opacity-60">
-                {verifying ? 'Verifying...' : 'Verify'}
-              </button>
-            </form>
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
-              {cooldown > 0 ? (
-                <span className="text-[#8d8d8d]" aria-live="polite">
-                  Resend code in 00:{String(cooldown).padStart(2, '0')}
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onResend}
-                  disabled={resending}
-                  className="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white disabled:opacity-60"
-                >
-                  {resending ? 'Sending...' : 'Resend OTP'}
-                </button>
-              )}
-              <a href="/register" onClick={backToForm} className="text-[#a8a8a8] underline decoration-white/20 underline-offset-4 hover:text-white">
-                Use a different email
-              </a>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// Parses "Resend available in N seconds." with a safe fallback (the shared
-// error middleware only forwards status + message, not extra fields).
-const parseCooldownSeconds = (message, fallback = 60) => {
-  const match = String(message || '').match(/(\d+)\s*seconds?/i);
-  const seconds = match ? Number(match[1]) : NaN;
-  return Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 300) : fallback;
-};
-
-const errorStatus = (error) => error?.status ?? error?.response?.status ?? 0;
-
-// Reusable email-OTP password reset flow shared by Login and Account Center.
-// Phases: email -> otp -> password, then redirect to Login. Every async
-// action clears its loading state in finally — the UI never hangs.
-function PasswordResetFlow({ initialEmail = '' }) {
-  const { showToast } = useToast();
-  const navigate = useNavigate();
-  const { logout } = useAuth();
-  const [phase, setPhase] = useState('email');
-  const [email, setEmail] = useState(initialEmail);
-  const [emailError, setEmailError] = useState('');
-  const [masked, setMasked] = useState('');
-  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
-  const [otpError, setOtpError] = useState('');
-  const [resetToken, setResetToken] = useState('');
-  const [cooldown, setCooldown] = useState(0);
-  const [sending, setSending] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const [resending, setResending] = useState(false);
-
-  const resetPasswordSchema = z.object({
-    newPassword: z.string().min(8, 'New password must be at least 8 characters'),
-    confirmPassword: z.string().min(1, 'Please confirm your new password'),
-  }).refine((data) => data.newPassword === data.confirmPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmPassword'],
-  });
-  const passwordForm = useForm({
-    resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { newPassword: '', confirmPassword: '' },
-  });
-
-  useEffect(() => {
-    if (cooldown <= 0) return undefined;
-    const timer = setInterval(() => setCooldown((current) => Math.max(0, current - 1)), 1000);
-    return () => clearInterval(timer);
-  }, [cooldown]);
-
-  const normalizedEmail = String(email || '').trim().toLowerCase();
-
-  const onSendOtp = async (event) => {
-    event.preventDefault();
-    if (!z.string().email('Valid email required').safeParse(normalizedEmail).success) {
-      setEmailError('Valid email required');
-      return;
-    }
-    setEmailError('');
-    setSending(true);
-    try {
-      const response = await authApi.requestPasswordReset({ email: normalizedEmail });
-      const result = response?.data ?? response ?? {};
-      setMasked(result.identifier || '');
-      setOtpDigits(['', '', '', '', '', '']);
-      setOtpError('');
-      setCooldown(Number(result.resendAfterSeconds) || 60);
-      setPhase('otp');
-      showToast('If an account exists for this email, a verification code has been sent.', 'success');
-    } catch (error) {
-      showToast(error?.message || 'Could not send the verification code.', 'error');
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const focusResetOtpBox = (index) => {
-    if (typeof document === 'undefined') return;
-    const box = document.getElementById(`reset-otp-${index}`);
-    if (box) box.focus();
-  };
-
-  const handleResetOtpChange = (index, value) => {
-    const digit = String(value || '').replace(/\D/g, '').slice(-1);
-    setOtpDigits((current) => {
-      const next = [...current];
-      next[index] = digit;
-      return next;
-    });
-    setOtpError('');
-    if (digit && index < 5) focusResetOtpBox(index + 1);
-  };
-
-  const handleResetOtpKeyDown = (index, event) => {
-    if (event.key === 'Backspace' && !otpDigits[index] && index > 0) focusResetOtpBox(index - 1);
-  };
-
-  const handleResetOtpPaste = (event) => {
-    event.preventDefault();
-    const digits = String(event.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6).split('');
-    if (digits.length === 0) return;
-    setOtpDigits((current) => current.map((_, index) => digits[index] || ''));
-    setOtpError('');
-    focusResetOtpBox(Math.min(digits.length, 5));
-  };
-
-  const onVerifyOtp = async (event) => {
-    event.preventDefault();
-    const code = otpDigits.join('');
-    if (code.length !== 6) {
-      setOtpError('Enter the 6-digit code.');
-      return;
-    }
-    setVerifying(true);
-    setOtpError('');
-    try {
-      const response = await authApi.verifyPasswordResetOtp({ email: normalizedEmail, code });
-      const result = response?.data ?? response ?? {};
-      if (!result.resetToken) throw new Error('Verification failed. Please try again.');
-      setResetToken(result.resetToken);
-      setPhase('password');
-      showToast('Code verified. Choose a new password.', 'success');
-    } catch (error) {
-      setOtpError(error?.message || 'Verification failed. Please try again.');
-    } finally {
-      setVerifying(false);
-    }
-  };
-
-  const onResend = async () => {
-    if (resending || cooldown > 0) return;
-    setResending(true);
-    try {
-      const response = await authApi.resendPasswordResetOtp({ email: normalizedEmail });
-      const result = response?.data ?? response ?? {};
-      setMasked(result.identifier || masked);
-      setOtpDigits(['', '', '', '', '', '']);
-      setOtpError('');
-      setCooldown(Number(result.resendAfterSeconds) || 60);
-      showToast('A new code was sent.', 'success');
-    } catch (error) {
-      if (errorStatus(error) === 429) setCooldown(parseCooldownSeconds(error?.message));
-      showToast(error?.message || 'Could not resend the code.', 'error');
-    } finally {
-      setResending(false);
-    }
-  };
-
-  const onResetPassword = async (values) => {
-    try {
-      await authApi.confirmPasswordReset({
-        email: normalizedEmail,
-        resetToken,
-        newPassword: values.newPassword,
-        confirmPassword: values.confirmPassword,
-      });
-      showToast('Password reset successfully. Please log in again.', 'success');
-      try {
-        await logout();
-      } finally {
-        navigate('/login', { replace: true });
-      }
-    } catch (error) {
-      showToast(error?.message || 'Could not reset the password.', 'error');
-    }
-  };
-
-  if (phase === 'otp') {
-    return (
-      <div>
-        <p className="text-sm text-[#d0d0d0]">
-          Enter the 6-digit code{masked ? <> sent to <span className="font-semibold text-white">{masked}</span></> : ' sent to your email'}.
-        </p>
-        <form onSubmit={onVerifyOtp} className="mt-5">
-          <div className="flex gap-1.5 sm:gap-2" role="group" aria-label="Enter the 6-digit verification code">
-            {otpDigits.map((digit, index) => (
-              <input
-                key={index}
-                id={`reset-otp-${index}`}
-                value={digit}
-                onChange={(event) => handleResetOtpChange(index, event.target.value)}
-                onKeyDown={(event) => handleResetOtpKeyDown(index, event)}
-                onPaste={handleResetOtpPaste}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                aria-label={`Digit ${index + 1}`}
-                maxLength={1}
-                className="h-12 min-w-0 flex-1 rounded-[10px] border border-white/10 bg-[#181818] text-center text-lg font-bold text-white outline-none transition focus:border-white/40"
-              />
-            ))}
-          </div>
-
-          {otpError && <p role="alert" className="mt-3 rounded-[14px] border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">{otpError}</p>}
-
-          <button type="submit" disabled={verifying} className="mt-5 w-full kicks-btn kicks-btn-primary transition hover:bg-[#e4e4e4] disabled:cursor-wait disabled:opacity-60">
-            {verifying ? 'Verifying...' : 'Verify code'}
-          </button>
-        </form>
-
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
-          {cooldown > 0 ? (
-            <span className="text-[#8d8d8d]" aria-live="polite">
-              Resend code in 00:{String(cooldown).padStart(2, '0')}
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={onResend}
-              disabled={resending}
-              className="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white disabled:opacity-60"
-            >
-              {resending ? 'Sending...' : 'Resend OTP'}
-            </button>
-          )}
-          <button type="button" onClick={() => { setPhase('email'); setOtpError(''); }} className="text-[#a8a8a8] underline decoration-white/20 underline-offset-4 hover:text-white">
-            Use a different email
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (phase === 'password') {
-    const { register: resetRegister, handleSubmit: handleResetSubmit, formState: { errors: resetErrors, isSubmitting: isResetting } } = passwordForm;
-    return (
-      <form onSubmit={handleResetSubmit(onResetPassword)} className="space-y-5">
-        <PasswordField
-          label="New Password"
-          name="newPassword"
-          register={resetRegister}
-          error={resetErrors.newPassword?.message}
-          placeholder="Minimum 8 characters"
-        />
-        <PasswordField
-          label="Confirm New Password"
-          name="confirmPassword"
-          register={resetRegister}
-          error={resetErrors.confirmPassword?.message}
-          placeholder="Confirm new password"
-        />
-        <button type="submit" disabled={isResetting} className="w-full kicks-btn kicks-btn-primary transition hover:bg-[#e4e4e4] disabled:cursor-not-allowed disabled:opacity-70">
-          {isResetting ? 'Resetting...' : 'Reset password'}
-        </button>
-      </form>
-    );
-  }
-
-  return (
-    <form onSubmit={onSendOtp} className="space-y-5" noValidate>
-      <div>
-        <label htmlFor="reset-email" className="mb-2 block text-sm text-[#d5d5d5]">Email</label>
-        <input
-          id="reset-email"
-          type="email"
-          value={email}
-          onChange={(event) => { setEmail(event.target.value); setEmailError(''); }}
-          placeholder="you@example.com"
-          autoComplete="email"
-          className="w-full kicks-field text-white outline-none transition focus:border-white/25"
-        />
-        {emailError && <p className="mt-2 text-sm text-red-300">{emailError}</p>}
-      </div>
-      <button type="submit" disabled={sending} className="w-full kicks-btn kicks-btn-primary transition hover:bg-[#e4e4e4] disabled:cursor-not-allowed disabled:opacity-70">
-        {sending ? 'Sending...' : 'Send OTP'}
-      </button>
-    </form>
-  );
-}
-
-function ForgotPasswordPage() {
-  const [searchParams] = useSearchParams();
-  const prefill = searchParams.get('email') || '';
-  return (
-    <div className="mx-auto max-w-[520px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Forgot password | AJ SPORTS" description="Recover your AJ SPORTS account" />
-      <div className="rounded-[28px] border border-white/10 bg-[#111111] p-6 sm:p-8 md:p-10">
-        <p className="kicks-eyebrow">Account</p>
-        <h1 className="mt-4 kicks-section-title">Forgot password</h1>
-        <div className="mt-8">
-          <PasswordResetFlow key={prefill} initialEmail={prefill} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ResetPasswordPage() {
-  const { showToast } = useToast();
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get('token');
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
-    resolver: zodResolver(z.object({ password: z.string().min(8, 'Minimum 8 characters') })),
-    defaultValues: { password: '' },
-  });
-  const [status, setStatus] = useState('');
-
-  const onSubmit = async (values) => {
-    try {
-      await authApi.resetPassword({ token, password: values.password });
-      setStatus('Password updated successfully.');
-      showToast('Your password was updated.', 'success');
-    } catch (error) {
-      showToast(error?.message || 'Reset failed. Please request a new link.', 'error');
-    }
-  };
-
-  return (
-    <div className="mx-auto max-w-[520px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Reset password | AJ SPORTS" description="Set a new password" />
-      <div className="rounded-[28px] border border-white/10 bg-[#111111] p-6 sm:p-8 md:p-10">
-        <p className="kicks-eyebrow">Security</p>
-        <h1 className="mt-4 kicks-section-title">Reset password</h1>
-        {status ? (
-          <p className="mt-6 text-[#d0d0d0]">{status}</p>
-        ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">
-            <PasswordField
-              label="New password"
-              name="password"
-              register={register}
-              error={errors.password?.message}
-              placeholder="Choose a new password"
-            />
-            <button type="submit" disabled={isSubmitting} className="w-full kicks-btn kicks-btn-primary transition hover:bg-[#e4e4e4] disabled:cursor-not-allowed disabled:opacity-70">{isSubmitting ? 'Updating...' : 'Reset password'}</button>
-          </form>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function VerifyEmailPage() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get('token');
-  const { isLoading, isError, data } = useQuery({
-    queryKey: ['verify-email', token],
-    queryFn: () => authApi.verifyEmail({ token }),
-    enabled: Boolean(token),
-  });
-
-  let message = 'Verifying your account...';
-
-  if (!token) {
-    message = 'Verification token missing';
-  } else if (isLoading) {
-    message = 'Verifying your account...';
-  } else if (isError) {
-    message = 'Verification failed';
-  } else if (data) {
-    message = 'Email verified successfully.';
-  }
-
-  return (
-    <div className="mx-auto max-w-[520px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Verify email | AJ SPORTS" description="Verify your account" />
-      <div className="rounded-[28px] border border-white/10 bg-[#111111] p-6 sm:p-8 md:p-10">
-        <h1 className="kicks-section-title">Email verification</h1>
-        <p className="mt-6 text-[#d1d1d1]">{message}</p>
-      </div>
-    </div>
-  );
-}
-
-function ChangePasswordPage() {
-  const { showToast } = useToast();
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
-    resolver: zodResolver(z.object({ currentPassword: z.string().min(6), newPassword: z.string().min(8) })),
-    defaultValues: { currentPassword: '', newPassword: '' },
-  });
-  const [status, setStatus] = useState('');
-
-  const onSubmit = async (values) => {
-    try {
-      await authApi.changePassword({ currentPassword: values.currentPassword, newPassword: values.newPassword });
-      setStatus('Password changed successfully.');
-      showToast('Your password was changed.', 'success');
-    } catch (error) {
-      showToast(error?.message || 'Unable to change your password.', 'error');
-    }
-  };
-
-  return (
-    <div className="mx-auto max-w-[520px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Change password | AJ SPORTS" description="Change your password" />
-      <div className="rounded-[28px] border border-white/10 bg-[#111111] p-6 sm:p-8 md:p-10">
-        <p className="kicks-eyebrow">Security</p>
-        <h1 className="mt-4 kicks-section-title">Change password</h1>
-        {status ? (
-          <p className="mt-6 text-[#d0d0d0]">{status}</p>
-        ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">
-            <PasswordField
-              label="Current password"
-              name="currentPassword"
-              register={register}
-              error={errors.currentPassword?.message}
-              placeholder="Current password"
-            />
-            <PasswordField
-              label="New password"
-              name="newPassword"
-              register={register}
-              error={errors.newPassword?.message}
-              placeholder="New password"
-            />
-            <button type="submit" disabled={isSubmitting} className="w-full kicks-btn kicks-btn-primary transition hover:bg-[#e4e4e4] disabled:cursor-not-allowed disabled:opacity-70">{isSubmitting ? 'Updating...' : 'Update password'}</button>
-          </form>
-        )}
-      </div>
     </div>
   );
 }

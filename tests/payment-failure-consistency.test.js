@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import mongoose from 'mongoose';
 import crypto from 'node:crypto';
 import { connectDatabase, closeDatabase } from '../src/config/database.js';
 import { razorpay } from '../src/config/payment.js';
@@ -8,6 +7,7 @@ import { env } from '../src/config/env.js';
 import Product from '../src/modules/products/model.js';
 import Order from '../src/modules/orders/model.js';
 import Payment from '../src/modules/payments/model.js';
+import User from '../src/modules/users/model.js';
 import Inventory, { InventoryMovement } from '../src/modules/inventory/model.js';
 import { paymentService } from '../src/modules/payments/service.js';
 
@@ -21,8 +21,17 @@ test.after(async () => {
 });
 
 const generateTestOrderAndPayment = async (stockQuantity = 5) => {
-  const userId = new mongoose.Types.ObjectId();
-  const sku = `TEST-PAY-${Date.now()}-${Math.random().toString(36).substring(7)}`;
+  const suffix = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
+  const user = await User.create({
+    firstName: 'Payment',
+    lastName: 'Tester',
+    email: `payment-test-${suffix}@example.com`,
+    phone: `+919${String(Date.now()).slice(-9)}`,
+    phoneVerified: true,
+    role: 'CUSTOMER',
+  });
+  const userId = user._id;
+  const sku = `TEST-PAY-${suffix}`;
 
   const product = await Product.create({
     name: 'Payment Test Shoe',
@@ -72,10 +81,10 @@ const generateTestOrderAndPayment = async (stockQuantity = 5) => {
     status: 'PENDING',
   });
 
-  return { userId, productId, variantId, order, payment, gatewayOrderId };
+  return { userId, user, productId, variantId, order, payment, gatewayOrderId };
 };
 
-const cleanupTestData = async ({ productId, variantId, order, payment }) => {
+const cleanupTestData = async ({ productId, variantId, order, payment, user }) => {
   if (productId) await Product.deleteOne({ _id: productId });
   if (productId && variantId) {
     await Inventory.deleteOne({ product: productId, variant: variantId });
@@ -83,6 +92,7 @@ const cleanupTestData = async ({ productId, variantId, order, payment }) => {
   }
   if (order) await Order.deleteOne({ _id: order._id });
   if (payment) await Payment.deleteOne({ _id: payment._id });
+  if (user) await User.deleteOne({ _id: user._id });
 };
 
 test('TEST 1 — Successful Payment + Successful Inventory', { concurrency: false }, async () => {

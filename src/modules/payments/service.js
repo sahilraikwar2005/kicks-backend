@@ -34,8 +34,18 @@ const verifySignature = (payload, signature, secret) => {
 
 const payloadHash = (rawBody) => crypto.createHash('sha256').update(Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(String(rawBody), 'utf8')).digest('hex');
 
+async function assertVerifiedCustomer(userId) {
+  const customer = await User.findById(userId).select('role phone phoneVerified pendingPhone').lean();
+  if (!customer || customer.role !== 'CUSTOMER' || !customer.phoneVerified || customer.pendingPhone) {
+    const error = new Error('Verify your mobile number before continuing to payment.');
+    error.statusCode = 403;
+    throw error;
+  }
+}
+
 export const paymentService = {
   async createOrder(userId, orderId) {
+    await assertVerifiedCustomer(userId);
     if (!env.razorpayKeyId || !env.razorpayKeySecret) throw configurationError();
     const order = await Order.findOne({ _id: orderId, user: userId });
     if (!order) { const error = new Error('Order not found'); error.statusCode = 404; throw error; }
@@ -47,6 +57,7 @@ export const paymentService = {
   },
 
   async verifyPayment(userId, payload) {
+    await assertVerifiedCustomer(userId);
     if (!env.razorpayKeyId || !env.razorpayKeySecret) throw configurationError();
     const payment = await Payment.findOne({ gatewayOrderId: payload.razorpay_order_id, user: userId }).populate('order');
     if (!payment) { const error = new Error('Payment order not found'); error.statusCode = 404; throw error; }

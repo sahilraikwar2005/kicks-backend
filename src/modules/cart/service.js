@@ -83,6 +83,77 @@ export const cartService = {
     return cart.toObject();
   },
 
+  async mergeGuestCart(userId, { mergeId, items }) {
+    if (!mongoose.isValidObjectId(userId)) {
+      const error = new Error('Invalid user id');
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const existingCart = await Cart.findOne({ userId });
+    if (existingCart?.guestCartMergeIds.includes(mergeId)) return existingCart.toObject();
+
+    const quantities = new Map();
+    for (const item of items) {
+      const quantity = validateQuantity(item.quantity);
+      const key = String(item.variantId);
+      const current = quantities.get(key);
+      if (current && current.productId !== String(item.productId)) {
+        const error = new Error('Guest cart contains an invalid product variant.');
+        error.statusCode = 400;
+        throw error;
+      }
+      quantities.set(key, {
+        productId: String(item.productId),
+        variantId: key,
+        quantity: quantity + (current?.quantity || 0),
+      });
+    }
+
+    const productIds = [...new Set([...quantities.values()].map((item) => item.productId))];
+    const products = await Product.find({ _id: { $in: productIds }, status: 'PUBLISHED' });
+    const productMap = new Map(products.map((product) => [String(product._id), product]));
+    const validatedItems = [];
+    for (const item of quantities.values()) {
+      const product = productMap.get(item.productId);
+      const variant = product?.variants.find((entry) => String(entry._id) === item.variantId);
+      if (!variant || variant.status === 'INACTIVE') {
+        const error = new Error('A guest cart item is no longer available.');
+        error.statusCode = 400;
+        throw error;
+      }
+      validatedItems.push({ ...item, product, variant });
+    }
+
+    const cart = existingCart || new Cart({ userId, items: [] });
+    if (cart.guestCartMergeIds.includes(mergeId)) return cart.toObject();
+    for (const item of validatedItems) {
+      const existingItem = cart.items.find((entry) => String(entry.variantId) === item.variantId);
+      const mergedQuantity = item.quantity + (existingItem?.quantity || 0);
+      if (mergedQuantity > item.variant.stock) {
+        const error = new Error('Requested quantity exceeds available stock.');
+        error.statusCode = 400;
+        throw error;
+      }
+      if (existingItem) {
+        existingItem.quantity = mergedQuantity;
+      } else {
+        cart.items.push({
+          productId: item.product._id,
+          variantId: item.variant._id,
+          size: item.variant.size,
+          color: item.variant.color,
+          quantity: item.quantity,
+          unitPrice: item.variant.salePrice ?? item.variant.price,
+        });
+      }
+    }
+    cart.guestCartMergeIds.push(mergeId);
+    if (cart.guestCartMergeIds.length > 25) cart.guestCartMergeIds.shift();
+    await cart.save();
+    return cart.toObject();
+  },
+
   async updateItem(userId, variantId, quantity) {
     const normalizedQuantity = validateQuantity(quantity);
     const cart = await Cart.findOne({ userId });

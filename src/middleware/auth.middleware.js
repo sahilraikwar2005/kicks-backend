@@ -34,6 +34,9 @@ export const protect = async (req, res, next) => {
     if (decoded.role && decoded.role !== user.role) {
       return res.status(401).json(apiError('Authentication failed', ['Token role does not match the authenticated account'], 401));
     }
+    if (user.role === 'CUSTOMER' && decoded.authMethod !== 'mobile_otp') {
+      return res.status(401).json(apiError('Authentication failed', ['Customer sign-in requires mobile verification'], 401));
+    }
 
     req.user = user;
     return next();
@@ -53,6 +56,9 @@ export const optionalAuth = async (req, res, next) => {
     const user = await User.findById(decoded.sub || decoded.id).select('-password');
     if (user && user.isActive) {
       if (decoded.role && decoded.role !== user.role) {
+        return next();
+      }
+      if (user.role === 'CUSTOMER' && decoded.authMethod !== 'mobile_otp') {
         return next();
       }
       req.user = user;

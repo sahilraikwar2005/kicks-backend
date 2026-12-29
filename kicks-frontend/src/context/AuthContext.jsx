@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiClient } from '../api/client';
+import { authApi } from '../api/auth.api';
+import { cartApi } from '../api/cart.api';
+import { clearGuestCart, getGuestCartState } from '../utils/guestCart';
 import { AuthContext } from './authContextValue';
 
 /**
@@ -69,19 +72,25 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const login = async (credentials) => {
-    const response = await apiClient.post('/auth/login', credentials);
-    const payload = response.data;
+  const verifyPhoneLogin = async (credentials) => {
+    const payload = await authApi.verifyPhoneOtp(credentials);
     const nextUser = payload?.data?.user || payload?.user || null;
     setUser(nextUser);
     return payload;
   };
 
-  const register = async (payload) => {
-    const response = await apiClient.post('/auth/register', payload);
-    const nextUser = response?.data?.data?.user || response?.data?.user || null;
-    setUser(nextUser);
-    return response.data;
+  const requestPhoneOtp = async (payload) => authApi.requestPhoneOtp(payload);
+
+  const resendPhoneOtp = async (payload) => authApi.resendPhoneOtp(payload);
+
+  const syncGuestCart = async () => {
+    const guestCart = getGuestCartState();
+    if (!guestCart.items.length) return;
+    await cartApi.mergeGuestCart({
+      mergeId: guestCart.mergeId,
+      items: guestCart.items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
+    });
+    clearGuestCart();
   };
 
   const logout = async () => {
@@ -93,23 +102,16 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
-  const forgotPassword = async (payload) => apiClient.post('/auth/forgot-password', payload);
-  const resetPassword = async (payload) => apiClient.post('/auth/reset-password', payload);
-  const verifyEmail = async (payload) => apiClient.post('/auth/verify-email', payload);
-  const resendVerification = async () => apiClient.post('/auth/resend-verification');
-
   const value = useMemo(
     () => ({
       user,
       loading,
-      login,
-      register,
+      verifyPhoneLogin,
+      requestPhoneOtp,
+      resendPhoneOtp,
       logout,
       refreshUser,
-      forgotPassword,
-      resetPassword,
-      verifyEmail,
-      resendVerification,
+      syncGuestCart,
       isAuthenticated: Boolean(user),
       isAdmin: user?.role === 'ADMIN',
     }),

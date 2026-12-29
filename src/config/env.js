@@ -4,6 +4,15 @@ dotenv.config();
 
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isProduction = nodeEnv === 'production';
+const mobileOtpProvider = process.env.MOBILE_OTP_PROVIDER || 'disabled';
+const mobileOtpConsoleEnabled = process.env.MOBILE_OTP_CONSOLE_ENABLED === 'true';
+
+if (!['disabled', 'console'].includes(mobileOtpProvider)) {
+  throw new Error(`Unsupported MOBILE_OTP_PROVIDER: ${mobileOtpProvider}`);
+}
+if (mobileOtpProvider === 'console' && (!mobileOtpConsoleEnabled || isProduction || !['development', 'test'].includes(nodeEnv))) {
+  throw new Error('Console mobile OTP is restricted to explicitly enabled development/test environments.');
+}
 
 const requiredEnvVars = [
   'PORT',
@@ -76,4 +85,6 @@ export const env = {
   maxRequestBodySize: process.env.MAX_REQUEST_BODY_SIZE || '10mb',
   captchaEnabled: process.env.CAPTCHA_ENABLED || '',
   recaptchaSecretKey: process.env.RECAPTCHA_SECRET_KEY || '',
+  mobileOtpProvider,
+  mobileOtpConsoleEnabled,
 };

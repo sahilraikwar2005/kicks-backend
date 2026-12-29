@@ -1,35 +1,46 @@
 import { apiSuccess } from '../../utils/apiResponse.js';
 import { authService } from './service.js';
-import { registrationService } from './registration.service.js';
 import { passwordResetService } from './passwordReset.service.js';
+import { mobileVerificationService } from './mobileVerification.service.js';
 
 export const authController = {
-  register: async (req, res) => {
-    const result = await registrationService.startRegistration(
-      {
-        name: req.body.name,
-        email: req.body.email,
-        password: req.body.password,
-        confirmPassword: req.body.confirmPassword,
-        captchaToken: req.body.captchaToken,
-      },
-      req.ip,
-    );
-    return res.status(200).json(apiSuccess('Verification code sent', result));
+  requestPhoneOtp: async (req, res) => {
+    const result = await mobileVerificationService.requestLoginOtp(req.body.phone);
+    return res.status(200).json(apiSuccess('If this number can be used, a verification code has been sent.', result));
   },
 
-  verifyRegistrationOtp: async (req, res) => {
-    const result = await registrationService.verifyOtp({
-      identifier: req.body.identifier,
-      code: req.body.code,
-    });
+  resendPhoneOtp: async (req, res) => {
+    const result = await mobileVerificationService.requestLoginOtp(req.body.phone);
+    return res.status(200).json(apiSuccess('If this number can be used, a verification code has been sent.', result));
+  },
+
+  verifyPhoneOtp: async (req, res) => {
+    const result = await mobileVerificationService.verifyLoginOtp(req.body.phone, req.body.code, req.body.name);
     authService.setAuthCookies(res, result.accessToken, result.refreshToken);
-    return res.status(201).json(apiSuccess('Account verified successfully', { user: result.user }));
+    return res.status(200).json(apiSuccess('Phone verification successful', { user: result.user }));
   },
 
-  resendRegistrationOtp: async (req, res) => {
-    const result = await registrationService.resendOtp({ identifier: req.body.identifier });
-    return res.status(200).json(apiSuccess('Verification code sent', result));
+  startMobileVerification: async (req, res) => {
+    const result = await mobileVerificationService.start(req.user._id, req.body.phone);
+    return res.status(200).json(apiSuccess(
+      result.verified ? 'Mobile number already verified' : 'Mobile verification code sent',
+      { mobileVerification: result },
+    ));
+  },
+
+  resendMobileVerification: async (req, res) => {
+    const result = await mobileVerificationService.resend(req.user._id);
+    return res.status(200).json(apiSuccess('Mobile verification code sent', { mobileVerification: result }));
+  },
+
+  verifyMobileVerification: async (req, res) => {
+    const result = await mobileVerificationService.verify(req.user._id, req.body.code);
+    return res.status(200).json(apiSuccess('Mobile number verified successfully', { mobileVerification: result }));
+  },
+
+  getMobileVerificationStatus: async (req, res) => {
+    const result = await mobileVerificationService.status(req.user._id);
+    return res.status(200).json(apiSuccess('Mobile verification status fetched', { mobileVerification: result }));
   },
 
   login: async (req, res) => {
