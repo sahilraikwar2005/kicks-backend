@@ -14,7 +14,7 @@ const DEMO_USERS = [
   ...Array.from({ length: 10 }, (_, index) => {
     const number = String(index + 1).padStart(2, '0');
     return {
-      firstName: 'AJ Customer',
+      firstName: 'KICKS Customer',
       lastName: number,
       email: `customer${number}@kicks.com`,
       password: 'customer123',
