@@ -29,15 +29,15 @@ test.after(async () => {
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const makeAdmin = (n) => User.create({
+const makeCustomer = (n) => User.create({
   firstName: 'Jti',
   lastName: `Tester${n}`,
   email: emailFor(n),
   password: bcrypt.hashSync('JtiTest123', 12),
-  role: 'ADMIN',
+  role: 'CUSTOMER',
 });
 
-const cleanupUser = async (user) => {
+const cleanupCustomer = async (user) => {
   if (!user) return;
   createdUserIds.push(user._id);
   await UserSession.deleteMany({ user: user._id });
@@ -66,7 +66,7 @@ test('access tokens are unchanged (no jti added)', () => {
 });
 
 test('2: frozen clock — two logins in the same second create two sessions, no E11000', async () => {
-  const user = await makeAdmin('frozen');
+  const user = await makeCustomer('frozen');
   const realNow = Date.now;
   Date.now = () => 1780000000000;
   try {
@@ -77,11 +77,11 @@ test('2: frozen clock — two logins in the same second create two sessions, no 
     assert.equal(await UserSession.countDocuments({ user: user._id, revokedAt: null }), 1);
   } finally {
     Date.now = realNow;
-    await cleanupUser(user);
+    await cleanupCustomer(user);
   }
 });
 test('3/4/5: rotation succeeds once; the rotated-out token is rejected as reuse', async () => {
-  const user = await makeAdmin('rotate');
+  const user = await makeCustomer('rotate');
   try {
     const loggedIn = await authService.login({ email: user.email, password: 'JtiTest123' });
     const rotated = await authService.refresh(loggedIn.refreshToken);
@@ -94,12 +94,12 @@ test('3/4/5: rotation succeeds once; the rotated-out token is rejected as reuse'
     const again = await authService.refresh(rotated.refreshToken);
     assert.ok(again.accessToken);
   } finally {
-    await cleanupUser(user);
+    await cleanupCustomer(user);
   }
 });
 
 test('6: logout revokes the session so refresh fails afterwards', async () => {
-  const user = await makeAdmin('logout');
+  const user = await makeCustomer('logout');
   try {
     const loggedIn = await authService.login({ email: user.email, password: 'JtiTest123' });
     await authService.logout(user._id);
@@ -108,6 +108,6 @@ test('6: logout revokes the session so refresh fails afterwards', async () => {
       (error) => error.statusCode === 401,
     );
   } finally {
-    await cleanupUser(user);
+    await cleanupCustomer(user);
   }
 });

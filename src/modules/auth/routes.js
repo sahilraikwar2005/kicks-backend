@@ -5,6 +5,9 @@ import { authRateLimiter } from '../../middleware/rateLimit.middleware.js';
 import { protect } from '../../middleware/auth.middleware.js';
 import { authController } from './controller.js';
 import {
+  registerSchema,
+  verifyOtpSchema,
+  resendOtpSchema,
   loginSchema,
   refreshSchema,
   forgotPasswordSchema,
@@ -15,21 +18,13 @@ import {
   passwordResetConfirmSchema,
   changePasswordSchema,
   verificationSchema,
-  mobileVerificationStartSchema,
-  mobileVerificationCodeSchema,
-  phoneOtpRequestSchema,
-  phoneOtpVerifySchema,
 } from './validation.js';
 
 const router = express.Router();
 
-router.post('/phone/request-otp', authRateLimiter, validate(phoneOtpRequestSchema), asyncHandler(authController.requestPhoneOtp));
-router.post('/phone/resend-otp', authRateLimiter, validate(phoneOtpRequestSchema), asyncHandler(authController.resendPhoneOtp));
-router.post('/phone/verify-otp', authRateLimiter, validate(phoneOtpVerifySchema), asyncHandler(authController.verifyPhoneOtp));
-router.get('/mobile/status', protect, asyncHandler(authController.getMobileVerificationStatus));
-router.post('/mobile/start', authRateLimiter, protect, validate(mobileVerificationStartSchema), asyncHandler(authController.startMobileVerification));
-router.post('/mobile/resend', authRateLimiter, protect, asyncHandler(authController.resendMobileVerification));
-router.post('/mobile/verify', authRateLimiter, protect, validate(mobileVerificationCodeSchema), asyncHandler(authController.verifyMobileVerification));
+router.post('/register', authRateLimiter, validate(registerSchema), asyncHandler(authController.register));
+router.post('/register/verify-otp', authRateLimiter, validate(verifyOtpSchema), asyncHandler(authController.verifyRegistrationOtp));
+router.post('/register/resend-otp', authRateLimiter, validate(resendOtpSchema), asyncHandler(authController.resendRegistrationOtp));
 router.post('/login', authRateLimiter, validate(loginSchema), asyncHandler(authController.login));
 router.post('/logout', protect, asyncHandler(authController.logout));
 router.post('/logout-all', protect, asyncHandler(authController.logoutAll));

@@ -33,12 +33,12 @@ test('GET /api/v1/auth/me without token returns 401', async () => {
   assert.equal(body.success, false);
 });
 
-test('POST /api/v1/auth/register is unavailable; customer registration uses mobile OTP', async () => {
+test('POST /api/v1/auth/register validates body', async () => {
   const response = await fetch(`http://127.0.0.1:${port}/api/v1/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: 'invalid-email' }),
   });
 
-  assert.ok([401, 404].includes(response.status));
+  assert.equal(response.status, 400);
 });

@@ -63,17 +63,17 @@ test.after(async () => {
   await closeDatabase();
 });
 
-const createAdminAccount = (n) => User.create({
+const createCustomer = (n) => User.create({
   firstName: 'Reset',
   lastName: `Tester${n}`,
   email: email(n),
   password: bcrypt.hashSync('OldPassword123', 12),
-  role: 'ADMIN',
+  role: 'CUSTOMER',
 });
 
 // 1. Existing email -> generic response + OTP generated + email sent.
 test('existing email gets generic response and an OTP email', async () => {
-  await createAdminAccount('01');
+  await createCustomer('01');
   const { status, json } = await post('/auth/password-reset/request', { email: email('01') });
   assert.equal(status, 200);
   assert.equal(json.data.message, 'If an account exists for this email, a verification code has been sent.');
@@ -137,7 +137,7 @@ test('verify issues a challenge; confirm resets password and kills old sessions'
 
 // 4. Invalid OTP rejected (service level, no rate-limiter budget spent).
 test('invalid OTP is rejected', async () => {
-  await createAdminAccount('04');
+  await createCustomer('04');
   await passwordResetService.requestReset({ email: email('04') });
   await assert.rejects(
     passwordResetService.verifyOtp({ email: email('04'), code: '000000' }),
@@ -147,7 +147,7 @@ test('invalid OTP is rejected', async () => {
 
 // 5. Expired OTP rejected.
 test('expired OTP is rejected', async () => {
-  await createAdminAccount('05');
+  await createCustomer('05');
   await passwordResetService.requestReset({ email: email('05') });
   await PasswordResetRequest.updateOne(
     { email: email('05'), status: 'pending' },
@@ -162,7 +162,7 @@ test('expired OTP is rejected', async () => {
 
 // 6. Five failed attempts lock the OTP.
 test('five failed OTP attempts lock further verification', async () => {
-  await createAdminAccount('06');
+  await createCustomer('06');
   await passwordResetService.requestReset({ email: email('06') });
   for (let i = 0; i < 5; i += 1) {
     await assert.rejects(
@@ -178,7 +178,7 @@ test('five failed OTP attempts lock further verification', async () => {
 
 // 7 + 8. Resend cooldown enforced, then allowed after expiry.
 test('resend before cooldown is rejected; after cooldown it sends again', async () => {
-  await createAdminAccount('07');
+  await createCustomer('07');
   await passwordResetService.requestReset({ email: email('07') });
   const sent = mailOutbox.filter((mail) => String(mail.to) === email('07')).length;
   await assert.rejects(
@@ -196,7 +196,7 @@ test('resend before cooldown is rejected; after cooldown it sends again', async 
 
 // 10. Weak password rejected at confirm.
 test('weak new password is rejected', async () => {
-  await createAdminAccount('10');
+  await createCustomer('10');
   await passwordResetService.requestReset({ email: email('10') });
   const { resetToken } = await passwordResetService.verifyOtp({ email: email('10'), code: otpFromOutbox(email('10')) });
   await assert.rejects(
@@ -207,7 +207,7 @@ test('weak new password is rejected', async () => {
 
 // 11. Expired reset challenge rejected.
 test('expired reset challenge is rejected', async () => {
-  await createAdminAccount('11');
+  await createCustomer('11');
   await passwordResetService.requestReset({ email: email('11') });
   const { resetToken } = await passwordResetService.verifyOtp({ email: email('11'), code: otpFromOutbox(email('11')) });
   await PasswordResetRequest.updateOne(
@@ -222,7 +222,7 @@ test('expired reset challenge is rejected', async () => {
 
 // 14. OTP hash stored, raw OTP never persisted or returned.
 test('raw OTP is never stored or returned', async () => {
-  await createAdminAccount('14');
+  await createCustomer('14');
   const requested = await passwordResetService.requestReset({ email: email('14') });
   assert.ok(!JSON.stringify(requested).match(/\b\d{6}\b/));
   const raw = await PasswordResetRequest.findOne({ email: email('14') }).select('+otpHash').lean();
@@ -235,7 +235,7 @@ test('raw OTP is never stored or returned', async () => {
 // 15. No sensitive values reach logs.
 test('no passwords, OTPs or tokens are logged', async () => {
   const secret = 'SuperSecretPass123';
-  await createAdminAccount('15');
+  await createCustomer('15');
   await passwordResetService.requestReset({ email: email('15') });
   const code = otpFromOutbox(email('15'));
   const { resetToken } = await passwordResetService.verifyOtp({ email: email('15'), code });

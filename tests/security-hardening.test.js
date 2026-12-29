@@ -60,16 +60,10 @@ test('admin security: customer cannot access admin endpoints', async () => {
     email,
     password: await bcrypt.hash('SecurePass123!', 12),
     role: 'CUSTOMER',
-    phone: '+919123456789',
-    phoneVerified: true,
     isActive: true,
   });
 
-  const token = jwt.sign({
-    sub: String(user._id),
-    role: 'CUSTOMER',
-    authMethod: 'mobile_otp',
-  }, env.jwtAccessSecret, { expiresIn: '15m' });
+  const token = jwt.sign({ sub: String(user._id), role: 'CUSTOMER' }, env.jwtAccessSecret, { expiresIn: '15m' });
   const response = await fetch(`${baseUrl}/admin/dashboard`, {
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -91,7 +85,9 @@ test('auth security: registering with a privileged role is rejected', async () =
     }),
   });
 
-  assert.ok([401, 404].includes(response.status));
+  assert.equal(response.status, 400);
+  const body = await response.json();
+  assert.ok(Array.isArray(body.errors) && body.errors.some((error) => /role|unknown/i.test(error)));
   await User.deleteOne({ email: 'security-escalation@kicks.test' });
 });
 
@@ -103,7 +99,7 @@ test('auth security: password change invalidates active sessions', async () => {
     lastName: 'User',
     email,
     password: await bcrypt.hash(password, 12),
-    role: 'ADMIN',
+    role: 'CUSTOMER',
     isActive: true,
   });
 
