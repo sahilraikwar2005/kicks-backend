@@ -102,14 +102,14 @@ export default function HomePage() {
           <div className="hero-rise mt-7 flex flex-wrap items-center gap-3 sm:mt-9" style={{ animationDelay: '400ms' }}>
             <Link
               to="/shop?type=SHOES"
-              aria-label="Shop AJ SPORTS shoes"
+              aria-label="Shop KICKS shoes"
               className="kicks-btn kicks-btn-primary"
             >
               Shop shoes
             </Link>
             <Link
               to="/shop"
-              aria-label="Shop the full AJ SPORTS collection"
+              aria-label="Shop the full KICKS collection"
               className="kicks-btn kicks-btn-secondary"
             >
               Shop all

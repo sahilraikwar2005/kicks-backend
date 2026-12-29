@@ -1,4 +1,4 @@
-// AJ SPORTS fresh demo catalog: 10 shoes + 3 tees + 3 lowers + 3 shorts + 3 socks.
+// KICKS fresh demo catalog: 10 shoes + 3 tees + 3 lowers + 3 shorts + 3 socks.
 // - Development database only (kicks-dev guard + production refusal).
 // - ONE PRODUCT = ONE COLOR; SHORTS type included.
 // - Each product gets unique image(s): download once, upload through the
@@ -69,10 +69,10 @@ async function main() {
     const before = await Product.countDocuments();
     console.log('PRODUCTS_BEFORE=' + before);
 
-    let brand = await Brand.findOne({ slug: 'aj-sports' }).lean();
+    let brand = await Brand.findOne({ slug: 'kicks' }).lean();
     if (!brand) {
-      brand = await Brand.create({ name: 'AJ SPORTS', slug: 'aj-sports', description: 'AJ SPORTS own-label training essentials.', isActive: true });
-      console.log('BRAND_CREATED=AJ SPORTS');
+      brand = await Brand.create({ name: 'KICKS', slug: 'kicks', description: 'KICKS own-label training essentials.', isActive: true });
+      console.log('BRAND_CREATED=KICKS');
     }
 
     const neededCategories = [...new Set(CATALOG.map((item) => item.category))];
@@ -80,7 +80,7 @@ async function main() {
       const slug = toSlug(name);
       const found = await Category.findOne({ slug }).lean();
       if (!found) {
-        await Category.create({ name, slug, description: `${name} products at AJ SPORTS.`, isActive: true });
+        await Category.create({ name, slug, description: `${name} products at KICKS.`, isActive: true });
         console.log(`CATEGORY_CREATED=${name}`);
       }
     }

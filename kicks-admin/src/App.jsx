@@ -326,7 +326,7 @@ function LoginPage() {
 
   return (
     <div className="mx-auto max-w-[600px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Login | AJ SPORTS" description="Login to your AJ SPORTS account" />
+      <PageMeta title="Login | KICKS" description="Login to your KICKS account" />
       <div className="rounded-[28px] border border-white/10 bg-[#111111] p-6 sm:p-8 md:p-10">
         <p className="kicks-eyebrow">Welcome back</p>
         <h1 className="mt-4 kicks-section-title">Login</h1>
@@ -869,10 +869,10 @@ function AdminPage({ initialSection }) {
 
   const renderSidebarBody = () => (
     <>
-      <Link to="/admin" onClick={() => setDrawerOpen(false)} className="flex items-center gap-2.5 rounded-[12px] px-2 py-1.5 transition hover:bg-white/[0.04]" aria-label="AJ SPORTS admin home">
+      <Link to="/admin" onClick={() => setDrawerOpen(false)} className="flex items-center gap-2.5 rounded-[12px] px-2 py-1.5 transition hover:bg-white/[0.04]" aria-label="KICKS admin home">
         <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#FFC800] text-xs font-black text-black shadow-[0_0_20px_rgba(255,200,0,0.25)]">A</span>
         <span className="leading-tight">
-          <span className="block text-sm font-black uppercase tracking-[0.24em] text-white">AJ Sports</span>
+          <span className="block text-sm font-black uppercase tracking-[0.24em] text-white">KICKS</span>
           <span className="mt-0.5 block text-[9px] font-semibold uppercase tracking-[0.28em] text-[#8d8d8d]">Control Center</span>
         </span>
       </Link>
@@ -3599,7 +3599,7 @@ function AdminPage({ initialSection }) {
   };
 
   const SETTINGS_DEFAULTS = {
-    'store.name': 'AJ SPORTS',
+    'store.name': 'KICKS',
     'store.tagline': 'Premium sneakers for movement and everyday expression',
     'store.description': '',
     'store.logoUrl': '',
@@ -3623,7 +3623,7 @@ function AdminPage({ initialSection }) {
       label: 'Store',
       icon: ShoppingBag,
       fields: [
-        { key: 'store.name', label: 'Store name', type: 'text', placeholder: 'AJ SPORTS' },
+        { key: 'store.name', label: 'Store name', type: 'text', placeholder: 'KICKS' },
         { key: 'store.tagline', label: 'Tagline', type: 'text', placeholder: 'Premium sneakers for movement' },
         { key: 'store.description', label: 'Description', type: 'textarea', placeholder: 'Short store description' },
         { key: 'store.logoUrl', label: 'Logo URL', type: 'url', placeholder: 'https://…', hint: 'Used only where the storefront renders a custom logo.' },
@@ -3962,7 +3962,7 @@ function AdminPage({ initialSection }) {
 
   return (
     <div className="admin-shell mx-auto w-full max-w-none px-2 py-4 sm:px-3 sm:py-5 lg:px-4">
-      <PageMeta title="Admin | AJ SPORTS" description="AJ SPORTS administrator dashboard" />
+      <PageMeta title="Admin | KICKS" description="KICKS administrator dashboard" />
 
       <div className="grid items-start gap-4 xl:grid-cols-[216px_minmax(0,1fr)]">
         <aside className="admin-scroll sticky top-4 hidden h-[calc(100vh-2rem)] flex-col overflow-y-auto rounded-[14px] border border-white/[0.08] bg-[#0b0b0b] p-2.5 xl:flex">
@@ -4060,7 +4060,7 @@ function AdminPage({ initialSection }) {
 function NotFoundPage() {
   return (
     <div className="mx-auto max-w-[900px] px-4 py-20 text-center lg:px-8">
-      <PageMeta title="Page not found | AJ SPORTS" description="The page you requested does not exist" />
+      <PageMeta title="Page not found | KICKS" description="The page you requested does not exist" />
       <h1 className="text-4xl font-black uppercase tracking-[-0.08em] text-white sm:text-5xl">404</h1>
       <p className="mt-5 text-[#c7c7c7]">This page does not exist yet.</p>
       <Link to="/" className="mt-8 inline-flex kicks-btn kicks-btn-primary">Back home</Link>
@@ -4076,7 +4076,7 @@ function AdminGate() {
   if (isAuthenticated) {
     return (
       <div className="mx-auto max-w-[520px] px-4 py-16 text-center">
-        <PageMeta title="Restricted area | AJ SPORTS Admin" description="Store administrators only" />
+        <PageMeta title="Restricted area | KICKS Admin" description="Store administrators only" />
         <h1 className="text-2xl font-black uppercase tracking-[-0.04em] text-white">Restricted area</h1>
         <p className="mt-3 text-sm text-[#a8a8a8]">This console is for store administrators. Your account does not have admin access.</p>
         <button

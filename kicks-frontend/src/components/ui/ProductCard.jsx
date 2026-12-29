@@ -79,7 +79,7 @@ export default function ProductCard({ product }) {
     wishlistMutation.mutate();
   };
 
-  const brand = product?.brand?.name || product?.brand || 'AJ SPORTS';
+  const brand = product?.brand?.name || product?.brand || 'KICKS';
   const category = product?.category?.name || product?.category || '';
   const typeLabel = product?.type && PRODUCT_TYPES[product.type]
     ? PRODUCT_TYPES[product.type].label.toUpperCase()

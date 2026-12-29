@@ -1,4 +1,4 @@
-// AJ SPORTS 57-product demo catalog: 10 SHOES + 10 SLIDES + 10 SOCKS +
+// KICKS 57-product demo catalog: 10 SHOES + 10 SLIDES + 10 SOCKS +
 // 10 TSHIRT + 10 LOWER + 3 SHORTS + 4 CROCKS. Additive only.
 // NOTE: the brief's §1 totals 54 without shorts while §7 requires 3 shorts;
 // all 57 are created and the discrepancy is reported.
@@ -122,10 +122,10 @@ async function main() {
     const batchUrls = CATALOG.flatMap((item) => item.images);
     if (new Set(batchUrls).size !== batchUrls.length) throw new Error('Duplicate source image inside batch');
 
-    let brand = await Brand.findOne({ slug: 'aj-sports' }).lean();
+    let brand = await Brand.findOne({ slug: 'kicks' }).lean();
     if (!brand) {
-      brand = await Brand.create({ name: 'AJ SPORTS', slug: 'aj-sports', description: 'AJ SPORTS own-label essentials.', isActive: true });
-      console.log('BRAND_CREATED=AJ SPORTS');
+      brand = await Brand.create({ name: 'KICKS', slug: 'kicks', description: 'KICKS own-label essentials.', isActive: true });
+      console.log('BRAND_CREATED=KICKS');
     }
 
     let created = 0;

@@ -1,5 +1,5 @@
-const STORAGE_KEY = 'aj-sports-guest-cart';
-const CHANGE_EVENT = 'aj-sports-guest-cart-updated';
+const STORAGE_KEY = 'kicks-guest-cart';
+const CHANGE_EVENT = 'kicks-guest-cart-updated';
 
 function createMergeId() {
   const values = new Uint8Array(24);

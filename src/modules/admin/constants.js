@@ -1,3 +1,3 @@
 export const ADMIN_CONSTANTS = {
-  dashboardTitle: 'AJ SPORTS Admin',
+  dashboardTitle: 'KICKS Admin',
 };

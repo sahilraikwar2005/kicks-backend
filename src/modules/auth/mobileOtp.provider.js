@@ -9,7 +9,7 @@ export function assertMobileOtpDeliveryAvailable() {
 
 export async function sendMobileOtp({ phone, otp }) {
   if (env.mobileOtpProvider === 'console' && env.mobileOtpConsoleEnabled && env.nodeEnv !== 'production') {
-    console.info(`[AJ SPORTS mobile verification] Mobile: ${phone} | OTP: ${otp}`);
+    console.info(`[KICKS mobile verification] Mobile: ${phone} | OTP: ${otp}`);
     return;
   }
 

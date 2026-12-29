@@ -317,8 +317,8 @@ export default function ProductDetailPage() {
   return (
     <>
       <Helmet>
-        <title>{product?.seo?.title || `${product?.name} | AJ SPORTS`}</title>
-        <meta name="description" content={product?.seo?.description || product?.shortDescription || product?.description || 'Premium AJ SPORTS sneaker product.'} />
+        <title>{product?.seo?.title || `${product?.name} | KICKS`}</title>
+        <meta name="description" content={product?.seo?.description || product?.shortDescription || product?.description || 'Premium KICKS sneaker product.'} />
       </Helmet>
 
       <div className="mx-auto max-w-[1400px] px-4 py-6 md:py-10 lg:px-8">
@@ -326,7 +326,7 @@ export default function ProductDetailPage() {
           <button type="button" onClick={() => navigate(-1)} className="kicks-btn kicks-btn-dark kicks-btn-sm">
             <ArrowLeft size={14} /> Back
           </button>
-          <div className="kicks-meta text-right">{product?.brand?.name || 'AJ SPORTS'} / {product?.category?.name || 'Sneaker'}</div>
+          <div className="kicks-meta text-right">{product?.brand?.name || 'KICKS'} / {product?.category?.name || 'Sneaker'}</div>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-[1.08fr_0.92fr]">
@@ -386,7 +386,7 @@ export default function ProductDetailPage() {
           </div>
 
           <div className="rounded-[28px] border border-white/10 bg-[#111111] p-5 md:p-8">
-            <p className="kicks-meta">{product?.brand?.name || 'AJ SPORTS'}</p>
+            <p className="kicks-meta">{product?.brand?.name || 'KICKS'}</p>
             <h1 className="mt-3 break-words text-2xl font-black uppercase tracking-[-0.04em] text-white sm:text-3xl">{product?.name}</h1>
 
             <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-[#d3d3d3]">
@@ -557,7 +557,7 @@ export default function ProductDetailPage() {
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white">Authenticity Notice</p>
                 <p className="mt-1.5 text-xs leading-relaxed text-[#b8b8b8]">
-                  AJ SPORTS does not represent this product as officially brand-authorized or independently authenticated.
+                  KICKS does not represent this product as officially brand-authorized or independently authenticated.
                   Please review the product details carefully before purchase.{' '}
                   <Link to="/authenticity" className="text-white underline decoration-white/30 underline-offset-2 hover:decoration-white">Learn more</Link>
                 </p>

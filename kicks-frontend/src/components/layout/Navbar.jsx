@@ -141,8 +141,8 @@ export default function Navbar() {
                 <Menu size={16} />
               </button>
             </span>
-            <Link to="/" className="truncate text-sm font-black uppercase tracking-[0.3em] text-white sm:text-base" aria-label="AJ SPORTS home">
-              AJ SPORTS
+            <Link to="/" className="truncate text-sm font-black uppercase tracking-[0.3em] text-white sm:text-base" aria-label="KICKS home">
+              KICKS
             </Link>
           </div>
 

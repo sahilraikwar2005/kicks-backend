@@ -143,7 +143,7 @@ export default function PhoneLoginPage() {
   return (
     <div className="mx-auto max-w-[600px] px-4 py-6 sm:py-12 lg:px-8">
       <div className="rounded-[28px] border border-white/10 bg-[#111111] p-6 sm:p-8 md:p-10">
-        <p className="kicks-eyebrow">{phase === 'phone' ? 'AJ SPORTS account' : 'Mobile verification'}</p>
+        <p className="kicks-eyebrow">{phase === 'phone' ? 'KICKS account' : 'Mobile verification'}</p>
         <h1 className="mt-4 kicks-section-title">
           {isCheckoutIntent ? 'Login to continue' : 'Login or create account'}
         </h1>

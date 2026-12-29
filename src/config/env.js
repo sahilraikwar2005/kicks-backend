@@ -65,7 +65,7 @@ export const env = {
   smtpPort: Number(process.env.SMTP_PORT) || 587,
   smtpUser: process.env.SMTP_USER || '',
   smtpPassword: process.env.SMTP_PASSWORD || '',
-  emailFrom: process.env.EMAIL_FROM || 'AJ SPORTS <noreply@example.com>',
+  emailFrom: process.env.EMAIL_FROM || 'KICKS <noreply@example.com>',
   shippingProvider: process.env.SHIPPING_PROVIDER || 'shiprocket',
   // Mock courier stand-in for development/testing. Production uses
   // SHIPPING_PROVIDER=delhivery with MOCK_SHIPPING_ENABLED=false.

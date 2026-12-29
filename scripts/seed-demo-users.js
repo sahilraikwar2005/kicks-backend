@@ -1,4 +1,4 @@
-// AJ SPORTS demo users seed (development only).
+// KICKS demo users seed (development only).
 // Creates 1 admin + 10 customers with bcrypt-hashed passwords.
 // Idempotent by email; sends no emails/OTPs; refuses production
 // and any database that is not kicks-dev.
@@ -10,13 +10,13 @@ import User from '../src/modules/users/model.js';
 import { authService } from '../src/modules/auth/service.js';
 
 const DEMO_USERS = [
-  { firstName: 'AJ SPORTS', lastName: 'Admin', email: 'admin@ajsports.com', password: 'admin123', role: 'ADMIN' },
+  { firstName: 'KICKS', lastName: 'Admin', email: 'admin@kicks.com', password: 'admin123', role: 'ADMIN' },
   ...Array.from({ length: 10 }, (_, index) => {
     const number = String(index + 1).padStart(2, '0');
     return {
       firstName: 'AJ Customer',
       lastName: number,
-      email: `customer${number}@ajsports.com`,
+      email: `customer${number}@kicks.com`,
       password: 'customer123',
       role: 'CUSTOMER',
     };
@@ -75,9 +75,9 @@ async function main() {
     console.log('VERIFY_ALL_ACTIVE=' + String(users.every((u) => u.isActive === true)));
 
     // Login verification through the real auth logic (no tokens printed).
-    const adminLogin = await authService.login({ email: 'admin@ajsports.com', password: 'admin123' });
+    const adminLogin = await authService.login({ email: 'admin@kicks.com', password: 'admin123' });
     console.log('LOGIN_ADMIN=' + (adminLogin?.user?.role === 'ADMIN' ? 'OK' : 'FAIL'));
-    const customerLogin = await authService.login({ email: 'customer01@ajsports.com', password: 'customer123' });
+    const customerLogin = await authService.login({ email: 'customer01@kicks.com', password: 'customer123' });
     console.log('LOGIN_CUSTOMER01=' + (customerLogin?.user?.role === 'CUSTOMER' ? 'OK' : 'FAIL'));
 
     // Untouched collections spot-check.

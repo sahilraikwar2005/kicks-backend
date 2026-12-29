@@ -58,9 +58,9 @@ export function buildMockLabelHtml(order, shipment) {
 <html lang="en"><head><meta charset="UTF-8"><title>Mock shipping label ${escapeHtml(shipment.shipmentId)}</title></head>
 <body style="margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;color:#111;max-width:560px;">
   <div style="border:3px dashed #b91c1c;border-radius:8px;padding:12px;text-align:center;background:#fef2f2;">
-    <strong>TEST / MOCK — NOT FOR REAL SHIPPING</strong><br>AJ SPORTS · MOCK SHIPPING · provider: MOCK · isTest: true
+    <strong>TEST / MOCK — NOT FOR REAL SHIPPING</strong><br>KICKS · MOCK SHIPPING · provider: MOCK · isTest: true
   </div>
-  <h2 style="margin:16px 0 4px;">AJ SPORTS — TEST SHIPMENT</h2>
+  <h2 style="margin:16px 0 4px;">KICKS — TEST SHIPMENT</h2>
   <p style="margin:0;font-size:13px;">Order: <strong>${escapeHtml(order.orderNumber)}</strong></p>
   <p style="margin:4px 0;font-size:13px;">Shipment: <strong>${escapeHtml(shipment.shipmentId)}</strong> · AWB: <strong>${escapeHtml(shipment.awb)}</strong></p>
   <hr>

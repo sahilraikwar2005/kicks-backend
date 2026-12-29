@@ -1,4 +1,4 @@
-// Customer-facing product-type system for the AJ SPORTS storefront.
+// Customer-facing product-type system for the KICKS storefront.
 // Values match the backend product type enum where it exists
 // (SHOES, TSHIRT, LOWER, SHORTS, SOCKS); SLIDES and CROCKS are
 // frontend-only filter labels until catalog carries them.

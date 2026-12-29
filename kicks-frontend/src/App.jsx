@@ -224,7 +224,7 @@ function CategoriesPage() {
   };
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Categories | AJ SPORTS" description="Browse premium sneaker categories" />
+      <PageMeta title="Categories | KICKS" description="Browse premium sneaker categories" />
       <div className="mb-5 sm:mb-8">
         <p className="kicks-eyebrow">Shop all</p>
         <h1 className="mt-3 kicks-section-title">Categories</h1>
@@ -249,12 +249,12 @@ function CategoriesPage() {
 function AboutPage() {
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="About | AJ SPORTS" description="About AJ SPORTS" />
+      <PageMeta title="About | KICKS" description="About KICKS" />
       <div className="rounded-[28px] border border-white/10 bg-[#111111] p-8 md:p-12">
         <p className="kicks-eyebrow">About us</p>
         <h1 className="mt-4 text-4xl font-black uppercase tracking-[-0.08em] text-white sm:text-5xl">More than a shoe store.</h1>
         <p className="mt-6 max-w-2xl text-lg text-[#d0d0d0]">
-          AJ SPORTS brings together premium craftsmanship, performance-driven design, and effortless street style for the modern mover.
+          KICKS brings together premium craftsmanship, performance-driven design, and effortless street style for the modern mover.
         </p>
       </div>
     </div>
@@ -264,7 +264,7 @@ function AboutPage() {
 function ContactPage() {
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Contact | AJ SPORTS" description="Contact the AJ SPORTS team" />
+      <PageMeta title="Contact | KICKS" description="Contact the KICKS team" />
       <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="rounded-[28px] border border-white/10 bg-[#111111] p-8">
           <p className="kicks-eyebrow">Contact</p>
@@ -294,7 +294,7 @@ function ContactPage() {
 function FaqPage() {
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="FAQ | AJ SPORTS" description="Frequently asked questions" />
+      <PageMeta title="FAQ | KICKS" description="Frequently asked questions" />
       <div className="rounded-[28px] border border-white/10 bg-[#111111] p-8 md:p-12">
         <p className="kicks-eyebrow">FAQ</p>
         <h1 className="mt-4 kicks-section-title">Frequently asked questions</h1>
@@ -302,7 +302,7 @@ function FaqPage() {
           {['Do you ship nationwide?', 'How long does a return take?', 'Can I track my order?', 'Do you offer cash on delivery?'].map((question) => (
             <div key={question} className="rounded-[18px] border border-white/10 bg-[#171717] p-5">
               <strong className="text-white">{question}</strong>
-              <p className="mt-2 text-sm text-[#b0b0b0]">Yes, AJ SPORTS supports fast domestic shipping and secure order tracking across key service zones.</p>
+              <p className="mt-2 text-sm text-[#b0b0b0]">Yes, KICKS supports fast domestic shipping and secure order tracking across key service zones.</p>
             </div>
           ))}
         </div>
@@ -314,12 +314,12 @@ function FaqPage() {
 function PolicyPage({ title }) {
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title={`${title} | AJ SPORTS`} description={title} />
+      <PageMeta title={`${title} | KICKS`} description={title} />
       <div className="rounded-[28px] border border-white/10 bg-[#111111] p-8 md:p-12">
         <p className="kicks-eyebrow">Policy</p>
         <h1 className="mt-4 kicks-section-title">{title}</h1>
         <div className="mt-8 space-y-5 text-[#d1d1d1]">
-          <p>These terms and policies are applied in line with the AJ SPORTS storefront experience and your purchase rights.</p>
+          <p>These terms and policies are applied in line with the KICKS storefront experience and your purchase rights.</p>
           <p>For the live business rules, the backend is the source of truth for shipping timelines, returns, eligibility, and payment compliance.</p>
         </div>
       </div>
@@ -330,12 +330,12 @@ function PolicyPage({ title }) {
 function AuthenticityPage() {
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Authenticity & Product Information | AJ SPORTS" description="Product authenticity and information disclosure" />
+      <PageMeta title="Authenticity & Product Information | KICKS" description="Product authenticity and information disclosure" />
       <div className="rounded-[28px] border border-white/10 bg-[#111111] p-6 sm:p-8 md:p-12">
         <p className="kicks-eyebrow">Product Information</p>
         <h1 className="mt-4 kicks-section-title">Authenticity &amp; Product Information</h1>
         <div className="mt-8 max-w-3xl space-y-5 text-sm leading-relaxed text-[#d1d1d1] sm:text-base">
-          <p>Product descriptions, images, branding references, and availability are provided for informational purposes. Unless explicitly stated and verified, AJ SPORTS does not represent products as officially brand-authorized or independently authenticated.</p>
+          <p>Product descriptions, images, branding references, and availability are provided for informational purposes. Unless explicitly stated and verified, KICKS does not represent products as officially brand-authorized or independently authenticated.</p>
           <p>Customers should review the product information carefully before placing an order. If you have questions about a specific product, please contact our support team before purchase.</p>
           <p>By placing an order, you acknowledge the product information and authenticity disclosure shown on this website.</p>
         </div>
@@ -400,7 +400,7 @@ function WishlistPage() {
   if (!isAuthenticated) {
     return (
       <div className="mx-auto max-w-[1200px] px-4 py-10 sm:py-16 lg:px-8">
-        <PageMeta title="Wishlist | AJ SPORTS" description="Your saved items" />
+        <PageMeta title="Wishlist | KICKS" description="Your saved items" />
         <div className="rounded-[28px] border border-white/10 bg-[#111111] p-6 text-center sm:p-10">
           <h1 className="text-3xl font-black uppercase tracking-[-0.05em] text-white">
             Your wishlist
@@ -423,7 +423,7 @@ function WishlistPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Wishlist | AJ SPORTS" description="Your saved items" />
+      <PageMeta title="Wishlist | KICKS" description="Your saved items" />
 
       <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -578,7 +578,7 @@ function WishlistPage() {
 
                 <div className="p-3 sm:p-4">
                   <p className="truncate text-[10px] uppercase tracking-[0.24em] text-[#8d8d8d]">
-                    {product?.brand?.name || 'AJ SPORTS'}
+                    {product?.brand?.name || 'KICKS'}
                   </p>
 
                   <Link
@@ -725,7 +725,7 @@ function CartPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Cart | AJ SPORTS" description="Shopping cart" />
+      <PageMeta title="Cart | KICKS" description="Shopping cart" />
       <div className="mb-6 sm:mb-8">
         <p className="kicks-eyebrow">Your cart</p>
         <h1 className="mt-3 kicks-section-title">Cart</h1>
@@ -767,8 +767,8 @@ function CartPage() {
                 <div key={variantId} className="flex gap-3 rounded-[24px] border border-white/10 bg-[#111111] p-3 sm:gap-4 sm:p-4 md:items-center">
                   <img src={image} alt={product?.name || 'Cart item'} className="h-20 w-20 shrink-0 rounded-[16px] object-cover sm:h-24 sm:w-24 sm:rounded-[18px]" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = cartImageFallback; }} />
                   <div className="min-w-0 flex-1">
-                    <h3 className="break-words text-base font-semibold text-white line-clamp-2 sm:text-xl">{product?.name || 'AJ SPORTS product'}</h3>
-                    <p className="mt-1 truncate text-xs text-[#9d9d9d] sm:text-sm">{product?.brand?.name || 'AJ SPORTS'} • Size {size} • Color {color}</p>
+                    <h3 className="break-words text-base font-semibold text-white line-clamp-2 sm:text-xl">{product?.name || 'KICKS product'}</h3>
+                    <p className="mt-1 truncate text-xs text-[#9d9d9d] sm:text-sm">{product?.brand?.name || 'KICKS'} • Size {size} • Color {color}</p>
                     <p className="mt-1 text-xs font-medium text-white sm:mt-2 sm:text-sm">{formatMoney(price)} each</p>
                     <div className="mt-2 flex items-center gap-2 sm:gap-3">
                       <button type="button" aria-label="Decrease quantity" title="Decrease quantity" onClick={() => updateMutation.mutate({ variantId, quantity: Math.max(1, quantity - 1) })} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-white transition hover:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/60 sm:h-9 sm:w-9">−</button>
@@ -955,14 +955,14 @@ function CheckoutPage() {
         key: razorpayKey,
         amount: Number(gatewayOrder.amount || 0),
         currency: gatewayOrder.currency || 'INR',
-        name: 'AJ SPORTS',
+        name: 'KICKS',
         description: `Order ${order.orderNumber || orderId}`,
         order_id: gatewayOrder.id,
         handler: async (razorpayResponse) => {
           await handlePaymentSuccess(orderId, razorpayResponse);
         },
         prefill: {
-          name: `${order.customerSnapshot?.firstName || ''} ${order.customerSnapshot?.lastName || ''}`.trim() || 'AJ SPORTS customer',
+          name: `${order.customerSnapshot?.firstName || ''} ${order.customerSnapshot?.lastName || ''}`.trim() || 'KICKS customer',
           email: order.customerSnapshot?.email || '',
           contact: order.customerSnapshot?.phone || '',
         },
@@ -1054,7 +1054,7 @@ function CheckoutPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Checkout | AJ SPORTS" description="Checkout" />
+      <PageMeta title="Checkout | KICKS" description="Checkout" />
       <div className="mb-6 sm:mb-8">
         <p className="kicks-eyebrow">Checkout</p>
         <h1 className="mt-3 kicks-section-title">Secure checkout</h1>
@@ -1193,7 +1193,7 @@ function CheckoutPage() {
                   <img src={image} alt={productName} className="h-16 w-16 rounded-[14px] object-cover" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = NEUTRAL_PRODUCT_IMAGE; }} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium text-white">{productName}</div>
-                    <div className="mt-1 text-xs text-[#d3d3d3]">{product?.brand?.name || 'AJ SPORTS'} • {item.size || item.variant?.size || 'N/A'} • {item.color || item.variant?.color || 'N/A'}</div>
+                    <div className="mt-1 text-xs text-[#d3d3d3]">{product?.brand?.name || 'KICKS'} • {item.size || item.variant?.size || 'N/A'} • {item.color || item.variant?.color || 'N/A'}</div>
                     <div className="mt-1 text-xs text-[#d3d3d3]">Qty {item.quantity}</div>
                   </div>
                   <div className="text-sm font-medium text-white">{formatMoney(lineTotal)}</div>
@@ -1249,7 +1249,7 @@ function OrderSuccessPage() {
   if (!id) {
     return (
       <div className="mx-auto max-w-[900px] px-4 py-6 sm:py-12 lg:px-8">
-        <PageMeta title="Order issue | AJ SPORTS" description="Order information unavailable" />
+        <PageMeta title="Order issue | KICKS" description="Order information unavailable" />
         <div className="rounded-[28px] border border-white/10 bg-[#111111] p-6 text-center sm:p-8 md:p-12">
           <h1 className="kicks-section-title">Order unavailable</h1>
           <p className="mt-4 text-[#d3d3d3]">We could not load your order details.</p>
@@ -1270,7 +1270,7 @@ function OrderSuccessPage() {
   if (isError || !order?._id) {
     return (
       <div className="mx-auto max-w-[900px] px-4 py-6 sm:py-12 lg:px-8">
-        <PageMeta title="Order issue | AJ SPORTS" description="Order information unavailable" />
+        <PageMeta title="Order issue | KICKS" description="Order information unavailable" />
         <div className="rounded-[28px] border border-white/10 bg-[#111111] p-6 text-center sm:p-8 md:p-12">
           <h1 className="kicks-section-title">Order unavailable</h1>
           <p className="mt-4 text-[#d3d3d3]">We could not load this order right now. Please try again.</p>
@@ -1285,7 +1285,7 @@ function OrderSuccessPage() {
   if (!isPaid) {
     return (
       <div className="mx-auto max-w-[900px] px-4 py-6 sm:py-12 lg:px-8">
-        <PageMeta title="Payment pending | AJ SPORTS" description="Payment confirmation is still pending" />
+        <PageMeta title="Payment pending | KICKS" description="Payment confirmation is still pending" />
         <div className="rounded-[28px] border border-white/10 bg-[#111111] p-6 text-center sm:p-8 md:p-12">
           <h1 className="kicks-section-title">Payment pending</h1>
           <p className="mt-4 text-[#d3d3d3]">Your payment is still being confirmed. Please check again shortly.</p>
@@ -1297,7 +1297,7 @@ function OrderSuccessPage() {
 
   return (
     <div className="mx-auto max-w-[900px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Order placed | AJ SPORTS" description="Your order was successful" />
+      <PageMeta title="Order placed | KICKS" description="Your order was successful" />
       <div className="rounded-[28px] border border-white/10 bg-[#111111] p-6 md:p-12">
         <div className="flex flex-col items-center text-center">
           <div aria-hidden="true" className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 text-2xl font-black text-white ring-4 ring-emerald-500/20">✓</div>
@@ -1346,7 +1346,7 @@ function OrderSuccessPage() {
                     onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = NEUTRAL_PRODUCT_IMAGE; }}
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium text-white">{item.productName || item.name || 'AJ SPORTS product'}</div>
+                    <div className="truncate text-sm font-medium text-white">{item.productName || item.name || 'KICKS product'}</div>
                     <div className="mt-1 text-xs text-[#b4b4b4]">Qty {item.quantity || 1}</div>
                   </div>
                   <div className="shrink-0 text-sm font-medium text-white">{formatMoney(Number(item.unitPrice || item.finalPrice || 0) * Number(item.quantity || 1))}</div>
@@ -1371,7 +1371,7 @@ function OrdersPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="My orders | AJ SPORTS" description="Order history" />
+      <PageMeta title="My orders | KICKS" description="Order history" />
       <div className="rounded-[28px] border border-white/10 bg-[#111111] p-8">
         <h1 className="kicks-section-title">My orders</h1>
         {isLoading ? (
@@ -1379,7 +1379,7 @@ function OrdersPage() {
         ) : isError ? (
           <div className="mt-6 rounded-[20px] border border-white/10 bg-[#181818] p-5 text-[#d2d2d2]">Unable to load your orders.</div>
         ) : orders.length === 0 ? (
-          <div className="mt-6 rounded-[20px] border border-dashed border-white/15 bg-[#181818] p-8 text-center text-[#d2d2d2]">No orders yet. Your AJ SPORTS history will appear here.</div>
+          <div className="mt-6 rounded-[20px] border border-dashed border-white/15 bg-[#181818] p-8 text-center text-[#d2d2d2]">No orders yet. Your KICKS history will appear here.</div>
         ) : (
           <div className="mt-6 space-y-4 text-[#d2d2d2]">
             {orders.map((order) => (
@@ -1581,7 +1581,7 @@ function OrderDetailPage() {
   if (!id) {
     return (
       <div className="mx-auto w-full max-w-[600px] px-4 pb-10 pt-4 sm:pt-6">
-        <PageMeta title="Order details | AJ SPORTS" description="Order details" />
+        <PageMeta title="Order details | KICKS" description="Order details" />
         <div className="rounded-2xl border border-white/10 bg-[#111111] p-6 text-center">
           <h1 className="text-lg font-black uppercase tracking-[-0.02em] text-white">Order not found</h1>
           <p className="mt-2 text-[13px] text-[#b8b8b8]">We could not find this order.</p>
@@ -1606,7 +1606,7 @@ function OrderDetailPage() {
   if (isError || !order._id) {
     return (
       <div className="mx-auto w-full max-w-[600px] px-4 pb-10 pt-4 sm:pt-6">
-        <PageMeta title="Order details | AJ SPORTS" description="Order details" />
+        <PageMeta title="Order details | KICKS" description="Order details" />
         <div className="rounded-2xl border border-white/10 bg-[#111111] p-6 text-center">
           <h1 className="text-lg font-black uppercase tracking-[-0.02em] text-white">Order unavailable</h1>
           <p className="mt-2 text-[13px] text-[#b8b8b8]">We could not load this order right now.</p>
@@ -1635,7 +1635,7 @@ function OrderDetailPage() {
 
   return (
     <div className="mx-auto w-full max-w-[600px] px-4 pb-10 pt-4 sm:pt-6">
-      <PageMeta title="Order details | AJ SPORTS" description="Order details" />
+      <PageMeta title="Order details | KICKS" description="Order details" />
 
       {/* Top navigation */}
       <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
@@ -1646,7 +1646,7 @@ function OrderDetailPage() {
           <ChevronLeft size={14} aria-hidden="true" />
           Orders
         </Link>
-        <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white">AJ SPORTS</span>
+        <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white">KICKS</span>
       </div>
 
       {/* Order header */}
@@ -1765,7 +1765,7 @@ function OrderDetailPage() {
 
                 <div className="min-w-0 flex-1">
                   <h3 className="break-words text-[13px] font-semibold leading-snug text-white sm:text-sm">
-                    {item.productName || item.name || 'AJ SPORTS product'}
+                    {item.productName || item.name || 'KICKS product'}
                   </h3>
                   <p className="mt-1 truncate text-[11px] text-[#8d8d8d]">
                     {item.size || 'Size N/A'} • {item.color || 'Color N/A'}
@@ -2804,7 +2804,7 @@ function AccountPage({ initialTab }) {
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-6 sm:py-10 lg:px-8">
-      <PageMeta title="My Account | AJ SPORTS" description="Manage your AJ SPORTS customer account and preferences" />
+      <PageMeta title="My Account | KICKS" description="Manage your KICKS customer account and preferences" />
 
       <div className="mb-6 sm:mb-8">
         <p className="kicks-eyebrow">Customer Center</p>
@@ -3062,7 +3062,7 @@ function AddressBookPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Addresses | AJ SPORTS" description="Manage delivery addresses" />
+      <PageMeta title="Addresses | KICKS" description="Manage delivery addresses" />
       <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="rounded-[28px] border border-white/10 bg-[#111111] p-8">
           <p className="kicks-eyebrow">Address book</p>
@@ -3165,7 +3165,7 @@ function NotificationsPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title="Notifications | AJ SPORTS" description="Your updates" />
+      <PageMeta title="Notifications | KICKS" description="Your updates" />
       <div className="rounded-[28px] border border-white/10 bg-[#111111] p-8">
         <h1 className="kicks-section-title">Notifications</h1>
         {isLoading ? (
@@ -3250,7 +3250,7 @@ function CmsPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:py-12 lg:px-8">
-      <PageMeta title={`${page.title} | AJ SPORTS`} description={page.description || 'AJ SPORTS content page'} />
+      <PageMeta title={`${page.title} | KICKS`} description={page.description || 'KICKS content page'} />
       <div className="rounded-[28px] border border-white/10 bg-[#111111] p-8 md:p-12">
         <p className="kicks-eyebrow">Content</p>
         <h1 className="mt-4 kicks-section-title">{page.title}</h1>
@@ -3264,7 +3264,7 @@ function CmsPage() {
 function NotFoundPage() {
   return (
     <div className="mx-auto max-w-[900px] px-4 py-20 text-center lg:px-8">
-      <PageMeta title="Page not found | AJ SPORTS" description="The page you requested does not exist" />
+      <PageMeta title="Page not found | KICKS" description="The page you requested does not exist" />
       <h1 className="text-4xl font-black uppercase tracking-[-0.08em] text-white sm:text-5xl">404</h1>
       <p className="mt-5 text-[#c7c7c7]">This page does not exist yet.</p>
       <Link to="/" className="mt-8 inline-flex kicks-btn kicks-btn-primary">Back home</Link>
